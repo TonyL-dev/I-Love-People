@@ -1,5 +1,7 @@
 # Proposed architecture
 
+The person profile and Catch up cards open the same Phase 9 schedule dialog. It uses the existing revision-checked person update and refreshes the shared people query. Person detail editing omits the scheduled date. The schedule dialog sends that field explicitly and uses `null` when clearing it.
+
 Updated November 22, 2026. This describes the architecture through Phase 5 portable recovery and the target private release. Verification is tracked in [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md). Imported architecture history is retained in reference/ARCHITECTURE.md.
 
 ## Implemented foundation

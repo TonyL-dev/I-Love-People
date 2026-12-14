@@ -23,7 +23,6 @@ type PersonDraft = {
   priority: NonNullable<PersonInput['priority']> | '';
   cadence_unit: NonNullable<PersonInput['cadence_unit']> | '';
   cadence_count: number;
-  next_scheduled_on: string;
 };
 
 function PersonEditor({
@@ -47,7 +46,6 @@ function PersonEditor({
     setValue,
     setError,
     clearErrors,
-    setFocus,
     handleSubmit,
     formState: { errors, isSubmitting: busy },
   } = useForm<PersonDraft>({
@@ -56,12 +54,10 @@ function PersonEditor({
       priority: person?.priority ?? '',
       cadence_unit: person?.cadence_unit ?? '',
       cadence_count: person?.cadence_count ?? 1,
-      next_scheduled_on: person?.next_scheduled_on ?? '',
     },
   });
   const priority = useWatch({ control, name: 'priority' });
   const cadenceUnit = useWatch({ control, name: 'cadence_unit' });
-  const scheduled = useWatch({ control, name: 'next_scheduled_on' });
   const suggestion = levels.find((level) => level[0] === priority);
   const nameError = errors.name?.message;
 
@@ -89,7 +85,6 @@ function PersonEditor({
       priority: draft.priority || null,
       cadence_unit: draft.cadence_unit || null,
       cadence_count: draft.cadence_unit ? draft.cadence_count : null,
-      next_scheduled_on: draft.next_scheduled_on || null,
       archived: person?.archived ?? false,
     };
     try {
@@ -184,24 +179,92 @@ function PersonEditor({
             />
           </label>
         )}
+        {errors.root?.save?.message && (
+          <p role="alert" className="error-text">
+            {errors.root.save.message}
+          </p>
+        )}
+        <Button type="submit" variant="primary" busy={busy}>
+          Save person
+        </Button>
+      </form>
+    </Dialog>
+  );
+}
+
+function ScheduleEditor({
+  person,
+  session,
+  done,
+  close,
+  reloadConflict,
+}: {
+  person: Person;
+  session: Session;
+  done: (saved: Person, message: string) => void;
+  close: () => void;
+  reloadConflict: (error: unknown) => void;
+}) {
+  const {
+    register,
+    control,
+    setValue,
+    setFocus,
+    handleSubmit,
+    setError,
+    formState: { errors, isDirty, isSubmitting },
+  } = useForm({ defaultValues: { date: person.next_scheduled_on ?? '' } });
+  const scheduled = useWatch({ control, name: 'date' });
+  const submit = handleSubmit(async ({ date }) => {
+    try {
+      const saved = await journal<Person>(session, `people/${person.id}`, 'PUT', {
+        name: person.name,
+        priority: person.priority ?? null,
+        cadence_unit: person.cadence_unit ?? null,
+        cadence_count: person.cadence_count ?? null,
+        archived: person.archived,
+        revision: person.revision,
+        next_scheduled_on: date || null,
+      });
+      done(saved, date ? 'Scheduled meetup saved.' : 'Scheduled meetup cleared.');
+    } catch (failure) {
+      reloadConflict(failure);
+      setError('root.save', { message: failureMessage(failure) });
+    }
+  });
+
+  return (
+    <Dialog
+      open
+      title={`Schedule meetup with ${person.name}`}
+      initialFocus="close"
+      onRequestClose={() => {
+        if (!isSubmitting && (!isDirty || window.confirm('Discard this scheduled meetup change?')))
+          close();
+      }}
+    >
+      <form className="stack" onSubmit={(event) => void submit(event)}>
         <label>
-          Next scheduled meetup (optional)
+          Next scheduled meetup
           <input
             type="date"
             max="9999-12-31"
             aria-describedby="scheduled-meetup-help"
-            {...register('next_scheduled_on')}
+            {...register('date')}
+            disabled={isSubmitting}
           />
         </label>
         <p id="scheduled-meetup-help" className="supporting secondary">
-          Catch-up reminders pause through this date. Clear the date to resume your cadence sooner.
+          Catch-up reminders pause through this date. Clear the date and save to resume your cadence
+          sooner.
         </p>
         {scheduled && (
           <Button
             className="self-start"
+            disabled={isSubmitting}
             onClick={() => {
-              setValue('next_scheduled_on', '');
-              setFocus('next_scheduled_on');
+              setValue('date', '', { shouldDirty: true });
+              setFocus('date');
             }}
           >
             Clear scheduled meetup
@@ -212,8 +275,8 @@ function PersonEditor({
             {errors.root.save.message}
           </p>
         )}
-        <Button type="submit" variant="primary" busy={busy}>
-          Save person
+        <Button type="submit" variant="primary" busy={isSubmitting} disabled={!isDirty}>
+          Save scheduled meetup
         </Button>
       </form>
     </Dialog>
@@ -272,6 +335,7 @@ function MeetupEditor({
     <Dialog
       open
       title={`${meetup ? 'Edit' : 'Log'} meetup with ${person.name}`}
+      initialFocus="close"
       onRequestClose={() => {
         if (!busy && (!isDirty || window.confirm('Discard this meetup form?'))) close();
       }}
@@ -327,7 +391,7 @@ export function PeoplePage({
   const [archived, setArchived] = useState(false);
   const [view, setView] = useState<'catchup' | 'people' | 'review'>('catchup');
   const [error, setError] = useState('');
-  const [editor, setEditor] = useState<'person' | 'meetup' | null>(null);
+  const [editor, setEditor] = useState<'person' | 'meetup' | 'schedule' | null>(null);
   const [editingPerson, setEditingPerson] = useState<Person | null>(null);
   const [editingMeetup, setEditingMeetup] = useState<Meetup | null>(null);
   const [confirmation, setConfirmation] = useState<{
@@ -388,9 +452,13 @@ export function PeoplePage({
     setEditor(null);
     requestAnimationFrame(() => {
       if (document.activeElement === document.body) {
-        (historyHeading.current ?? profileHeading.current)?.focus();
+        (historyHeading.current ?? profileHeading.current ?? pageHeading.current)?.focus();
       }
     });
+  }
+  function openSchedule(person: Person) {
+    setEditingPerson(person);
+    setEditor('schedule');
   }
   function refreshPeople() {
     void cache.invalidateQueries({ queryKey: peopleKey });
@@ -410,6 +478,16 @@ export function PeoplePage({
     setConfirmation(null);
     notify(message);
     return true;
+  }
+  function savePerson(saved: Person, message: string) {
+    if (!done(message)) return;
+    cache.setQueryData<Person[]>(libraryKey, (current) => {
+      if (!current) return current;
+      return current.some((entry) => entry.id === saved.id)
+        ? current.map((entry) => (entry.id === saved.id ? saved : entry))
+        : [...current, saved];
+    });
+    refreshPeople();
   }
   return (
     <section className="people-page stack stack--large" aria-label="People and meetup history">
@@ -494,6 +572,7 @@ export function PeoplePage({
           people={people}
           review={view === 'review'}
           open={openPerson}
+          schedule={openSchedule}
           log={(id, trigger) => {
             openPerson(id, trigger);
             setEditingMeetup(null);
@@ -569,6 +648,11 @@ export function PeoplePage({
               >
                 Log meetup
               </Button>
+              <Button aria-haspopup="dialog" onClick={() => openSchedule(person)}>
+                {person.next_scheduled_on
+                  ? `Next meetup: ${person.next_scheduled_on}${person.next_scheduled_on < date ? ' (passed)' : ''}`
+                  : 'Schedule meetup'}
+              </Button>
               <Button
                 onClick={() => {
                   setEditingPerson(person);
@@ -619,13 +703,6 @@ export function PeoplePage({
                 <dd>{person.last_seen ?? 'None logged'}</dd>
               </div>
               <div>
-                <dt>Next scheduled meetup</dt>
-                <dd>
-                  {person.next_scheduled_on ?? 'None scheduled'}
-                  {person.next_scheduled_on && person.next_scheduled_on < date && ' (passed)'}
-                </dd>
-              </div>
-              <div>
                 <dt>Private priority</dt>
                 <dd>
                   {levels.find((level) => level[0] === person.priority)?.[1].split(' - ')[0] ??
@@ -663,16 +740,16 @@ export function PeoplePage({
           person={editingPerson}
           people={people}
           session={session}
-          done={(saved) => {
-            if (!done(editingPerson ? 'Person saved.' : 'Person added.')) return;
-            cache.setQueryData<Person[]>(libraryKey, (current) => {
-              if (!current) return current;
-              return current.some((entry) => entry.id === saved.id)
-                ? current.map((entry) => (entry.id === saved.id ? saved : entry))
-                : [...current, saved];
-            });
-            refreshPeople();
-          }}
+          done={(saved) => savePerson(saved, editingPerson ? 'Person saved.' : 'Person added.')}
+          close={closeEditor}
+          reloadConflict={reloadConflict}
+        />
+      )}
+      {editor === 'schedule' && editingPerson && (
+        <ScheduleEditor
+          person={editingPerson}
+          session={session}
+          done={savePerson}
           close={closeEditor}
           reloadConflict={reloadConflict}
         />

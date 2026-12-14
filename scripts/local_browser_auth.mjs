@@ -121,7 +121,19 @@ try {
   await dialog.getByRole('button', { name: 'Use suggested cadence: every 2 weeks' }).click();
   await dialog.getByRole('button', { name: 'Save person', exact: true }).click();
   await page.getByRole('button', { name: 'Synthetic Maya', exact: true }).click();
+  await page.setViewportSize({ width: 390, height: 900 });
   await page.getByRole('button', { name: 'Log meetup', exact: true }).click();
+  const dateField = await dialog.getByLabel('Meetup date').boundingBox();
+  const noteField = await dialog.getByLabel('Note (optional)').boundingBox();
+  const dialogBounds = await dialog.boundingBox();
+  assert(dateField && noteField && dialogBounds);
+  assert(Math.abs(dateField.x - noteField.x) <= 1);
+  assert(Math.abs(dateField.width - noteField.width) <= 1);
+  assert(
+    Math.abs(dateField.x + dateField.width / 2 - dialogBounds.x - dialogBounds.width / 2) <= 1,
+  );
+  mkdirSync('artifacts/local', { recursive: true });
+  await page.screenshot({ path: 'artifacts/local/phase9-log-meetup-phone.png' });
   await dialog.getByLabel('Meetup date').fill('2020-02-29');
   await dialog.getByLabel('Note (optional)').fill('Synthetic walk');
   await dialog.getByRole('button', { name: 'Save meetup', exact: true }).click();
@@ -129,13 +141,42 @@ try {
   await expect(page.locator('summary').getByText('Synthetic walk', { exact: true })).toBeVisible();
   stage = 'scheduled-meetup';
   const detail = page.getByRole('region', { name: 'Profile for Synthetic Maya' });
-  await page.getByRole('button', { name: 'Edit person', exact: true }).click();
-  const plannedDate = dialog.getByLabel('Next scheduled meetup (optional)', { exact: true });
+  const actions = detail.getByRole('group', { name: 'Person actions' });
+  const schedule = actions.getByRole('button', { name: 'Schedule meetup', exact: true });
+  await expect(schedule).toBeVisible();
+  await page.getByRole('button', { name: 'Catch up', exact: true }).click();
+  const cardSchedule = page.getByRole('button', {
+    name: 'Schedule meetup with Synthetic Maya',
+    exact: true,
+  });
+  await cardSchedule.click();
+  await expect(dialog).toHaveAccessibleName('Schedule meetup with Synthetic Maya');
+  await page.keyboard.press('Escape');
+  await expect(cardSchedule).toBeFocused();
+  await cardSchedule.click();
+  const plannedDate = dialog.getByLabel('Next scheduled meetup', { exact: true });
   await plannedDate.fill('2099-03-31');
+  await page.screenshot({ path: 'artifacts/local/phase9-schedule-phone.png' });
+  const saveSchedule = dialog.getByRole('button', { name: 'Save scheduled meetup', exact: true });
+  await saveSchedule.click();
+  const takingPause = page.getByRole('region', { name: 'Taking a pause' });
+  await expect(takingPause).toContainText('Meetup scheduled for 2099-03-31');
+  await expect(detail).toHaveCount(0);
+  await takingPause.getByRole('button', { name: 'Schedule meetup with Synthetic Maya' }).click();
+  await expect(plannedDate).toHaveValue('2099-03-31');
+  await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+  await takingPause.getByRole('button', { name: 'More about Synthetic Maya' }).click();
+  const scheduled = actions.getByRole('button', { name: 'Next meetup: 2099-03-31', exact: true });
+  await expect(scheduled).toBeVisible();
+  await actions.getByRole('button', { name: 'Edit person', exact: true }).click();
+  await expect(plannedDate).toHaveCount(0);
+  await dialog.getByLabel('Private priority').selectOption('close');
   await dialog.getByRole('button', { name: 'Save person', exact: true }).click();
+  await expect(scheduled).toBeVisible();
   const nudgeSettings = page.locator('.nudge-settings > summary');
   await nudgeSettings.click();
   await expect(detail.getByText('Meetup scheduled for 2099-03-31')).toBeVisible();
+  await detail.locator('.recent-meetups > summary').click();
   await expect(
     detail.locator('summary').getByText('Synthetic walk', { exact: true }),
   ).toBeVisible();
@@ -144,15 +185,14 @@ try {
     'Synthetic Maya',
   );
   await page.getByRole('button', { name: 'More about Synthetic Maya', exact: true }).click();
-  await page.getByRole('button', { name: 'Edit person', exact: true }).click();
+  await scheduled.click();
   await expect(plannedDate).toHaveValue('2099-03-31');
   await dialog.getByRole('button', { name: 'Clear scheduled meetup', exact: true }).click();
-  await dialog.getByRole('button', { name: 'Save person', exact: true }).click();
-  await expect(detail.getByText('None scheduled', { exact: true })).toBeVisible();
+  await saveSchedule.click();
+  await expect(schedule).toBeVisible();
   await expect(detail.locator('.person-summary')).toContainText('2020-02-29');
   await expect(page.getByRole('dialog', { name: 'Loading' })).toBeHidden();
   await page.getByRole('button', { name: 'Dismiss notification' }).click();
-  mkdirSync('artifacts/local', { recursive: true });
   await page.setViewportSize({ width: 390, height: 900 });
   await page.screenshot({ path: 'artifacts/local/phase8-person-phone.png' });
   await page.setViewportSize({ width: 320, height: 900 });
@@ -180,6 +220,14 @@ try {
   await expect(page.getByRole('heading', { name: 'Synthetic Maya', exact: true })).toBeFocused();
   await expect(page.getByLabel('Snooze until', { exact: true })).toBeHidden();
   await nudgeSettings.click();
+  const snoozeField = await page.getByLabel('Snooze until', { exact: true }).boundingBox();
+  const snoozeButton = await page
+    .getByRole('button', { name: 'Snooze nudge', exact: true })
+    .boundingBox();
+  assert(snoozeField && snoozeButton && snoozeButton.y > snoozeField.y + snoozeField.height);
+  await detail
+    .getByRole('region', { name: 'Nudge preferences' })
+    .screenshot({ path: 'artifacts/local/phase9-snooze-phone.png' });
   await page.getByLabel('Snooze until', { exact: true }).fill('2099-01-01');
   await page.getByRole('button', { name: 'Snooze nudge', exact: true }).click();
   diagnostics.nudgeStep = 3;

@@ -1,5 +1,7 @@
 # Decisions
 
+Phase 9 puts the planned date on a profile action next to **Log meetup** and offers a named scheduling action on Catch up cards. Both open a date-only dialog with an explicit save, so changing plans and recording a completed meetup each have their own entry point.
+
 Updated November 22, 2026. These decisions define the project architecture and how it evolved. Current verification and release gates are in [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md).
 
 | Decision | Rationale and consequence |

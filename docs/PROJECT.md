@@ -144,6 +144,15 @@ Use one editable timezone combobox. Opening it or clearing the input shows all s
 
 The local implementation adds Alembic `0010_person_reminders`. [Implementation status](IMPLEMENTATION_STATUS.md#phase-8-form-organization--november-26-2026) records verification and release gates.
 
+## Phase 9 — Mobile meetup actions
+
+- Put the scheduling action beside **Log meetup** in the person profile. Show the saved date on the action and open a dedicated form to set, change, or clear it.
+- Offer the same schedule form straight from each person card in **Catch up**.
+- Keep the **Log meetup** dialog and its date and note fields aligned within the phone viewport.
+- Put **Snooze nudge** on its own line below the date field.
+
+Verify these changes against a synthetic local account, including that editing a person preserves their plan, scheduling preserves completed history, and snoozing still takes effect. Check the date controls and wrapping in iPhone Safari before release. See [implementation status](IMPLEMENTATION_STATUS.md#phase-9-mobile-meetup-actions--december-10-2026).
+
 ## Session maintenance
 
 Use the [frontend playbook](../frontend-playbook/README.md) to apply the styling, caching, and form workflow in other React projects.
