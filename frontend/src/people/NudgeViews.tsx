@@ -85,14 +85,14 @@ export function NudgeControls({
             )}
           </div>
           <form
-            className="actions snooze-form"
+            className="stack stack--small"
             onSubmit={(event) => void handleSubmit(({ until }) => change('snooze', until))(event)}
           >
             <label>
               Snooze until
               <input type="date" required {...register('until')} />
             </label>
-            <Button type="submit" busy={busy} disabled={!person.due_on}>
+            <Button className="self-start" type="submit" busy={busy} disabled={!person.due_on}>
               Snooze nudge
             </Button>
           </form>
@@ -138,11 +138,13 @@ export function DueList({
   review,
   open,
   log,
+  schedule,
 }: {
   people: Person[];
   review: boolean;
   open: (id: string, trigger: HTMLButtonElement) => void;
   log: (id: string, trigger: HTMLButtonElement) => void;
+  schedule: (person: Person) => void;
 }) {
   const visible = people.filter(
     (p) =>
@@ -196,6 +198,11 @@ export function DueList({
                   >
                     Log meetup with {p.name}
                   </Button>
+                  {!review && (
+                    <Button aria-haspopup="dialog" onClick={() => schedule(p)}>
+                      Schedule meetup with {p.name}
+                    </Button>
+                  )}
                   <Button
                     id={`library-person-${p.id}`}
                     onClick={(event) => open(p.id, event.currentTarget)}

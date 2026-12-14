@@ -573,6 +573,7 @@ test('people and meetup browser journey, cadence confirmation and deletion', asy
   const personActions = page.getByRole('group', { name: 'Person actions' });
   await expect(personActions.getByRole('button')).toHaveText([
     'Log meetup',
+    'Schedule meetup',
     'Edit person',
     'Archive person',
     'Delete person',

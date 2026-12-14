@@ -4,6 +4,7 @@ import AxeBuilder from '@axe-core/playwright';
 test('sign-in cannot pretend to authenticate and the sample is explicitly synthetic', async ({
   page,
 }) => {
+  await page.route('**/api/auth/config', (route) => route.fulfill({ status: 503 }));
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Keep your people close.' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeDisabled();

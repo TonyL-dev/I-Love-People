@@ -193,3 +193,9 @@ The requested cache uses the approved `@tanstack/react-query@5.108.4` on `codex/
 The user reports that caching works and all three Preview device checks pass. Proton SMTP delivered a Preview recovery email, the exact redirect was verified, and the user confirmed password reset and sign-in. Real-inbox signup worked after correcting the **Confirm signup** template. The user verified isolation in the app. Local application API checks against hosted Preview Auth and hosted Supabase Data API checks also passed. All temporary accounts and their test person record were removed and absence was verified.
 
 The protected Production release source merged as `488753f` after PR checks, and both exact `main` CI jobs passed. The approved [migration workflow](https://github.com/TonyL-dev/I-Love-People/actions/runs/45708562342) passed at Alembic `0009_push_names`. The owner reported passing the staged signed-in meetup smoke, and synthetic cleanup was verified. Vercel promoted `dpl_EAawwHLQExAg6Ry1ouUKdtcSgjur` to protected Production. Stable HTTP checks passed with Production Auth and signup closed. The owner confirmed sign-in and the reset redirect on stable Production, completing the protected rollout.
+
+## Phase 9 mobile meetup actions — December 10, 2026
+
+The person profile and Catch up cards offer scheduling alongside logging. Meetup date controls stay within the dialog, and the snooze button has its own row. Use the loopback-only synthetic account for review and record iPhone Safari evidence separately. See [Phase 9 status](docs/IMPLEMENTATION_STATUS.md#phase-9-mobile-meetup-actions--december-10-2026).
+
+December 14, 2026. The user approved the Phase 9 review and confirmed testing on iPhone Safari. Hosted verification remains pending.

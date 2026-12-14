@@ -13,6 +13,19 @@ Updated November 26, 2026. Phases 0 through 6 are accepted. The private release 
 | 6 Enhancements | Accepted and live in protected Production. The owner confirmed a scheduled named reminder on iPhone. |
 | 7 Signup and interface refinements | [Preview signup and recovery verified](#phase-7-preview-email-recovery--november-25-2026). Device checks passed by user report. Public Production registration is a separate rollout. |
 | 8 Forms, person view, and reminders | [Implemented locally](#phase-8-form-organization--november-26-2026). The timezone-only build is on protected Preview. The session cache is live on protected Production. |
+| 9 Mobile meetup actions | [Local review](#phase-9-mobile-meetup-actions--december-10-2026) |
+
+## Phase 9 mobile meetup actions — December 10, 2026
+
+The person action row opens a dedicated schedule editor. The meetup date and note share the dialog's inner width, and the snooze submit button sits below its date field.
+
+The local source check passed with 111 Python tests, seven frontend tests, matching contracts and a production build. Local Supabase port isolation, database readiness, Auth and two-user API/RLS checks passed. Vite and FastAPI serve the loopback-only review at `http://127.0.0.1:5173/` with a disposable account and two synthetic profiles. The hosted Supabase Preview was reported inactive on December 10. Hosted CI remains pending.
+
+Signed-in Chrome verified plan setting and clearing, plan preservation through person edits, completed meetup history, the reminder hold and the snooze save. Reviewed the synthetic schedule and log dialogs at 390 px and the snooze controls at 320 px. Screenshots are under the ignored `artifacts/local/` directory. The browser suite passed 43 cases on its first run, and both cases with updated expectations passed on rerun.
+
+The Catch up card now opens the same schedule form as the profile. Signed-in Chrome at 390 px verified opening and dismissing the form, focus return, moving a scheduled person to **Taking a pause**, and reopening the saved date from that card.
+
+December 14, 2026. The user approved the Phase 9 review and confirmed testing on iPhone Safari. Separately, after restarting the local web and API servers, Chrome verified the review login and opening Maya's schedule form from Catch up. Hosted verification remains pending.
 
 ## Phase 7 implementation — November 24, 2026
 

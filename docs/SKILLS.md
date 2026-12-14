@@ -1,5 +1,7 @@
 # Workflow and skills notes
 
+Phase 9 used the Supabase skill for the disposable local Auth account, the verification skill for the signed-in browser journey, and the React best-practices skill for the form, profile and Catch up action review. See [local review evidence](IMPLEMENTATION_STATUS.md#phase-9-mobile-meetup-actions--december-10-2026).
+
 Updated November 22, 2026. Imported notes are retained in reference/SKILLS.md.
 
 Initial planning adapted documentation and reviewed official provider sources. Subsequent interface planning and Phase 0 work are recorded below; current evidence is in IMPLEMENTATION_STATUS.md.

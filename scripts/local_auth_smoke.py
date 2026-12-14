@@ -24,20 +24,28 @@ class Links(HTMLParser):
             self.values.extend(value for key, value in attrs if key == "href" and value)
 
 
+class CapturedLinkError(RuntimeError):
+    """Report only fixed diagnostic text for the synthetic mail check."""
+
+
 def captured_link(mail: httpx.Client, email: str, *, confirmation: bool = False) -> str:
     deadline = time.monotonic() + 15
+    message_received = False
+    has_provider_verify_link = False
     while time.monotonic() < deadline:
         response = mail.get("/api/v1/messages", params={"limit": 1000})
         response.raise_for_status()
         for message in response.json()["messages"]:
             if not any(recipient["Address"] == email for recipient in message["To"]):
                 continue
+            message_received = True
             detail = mail.get(f"/api/v1/message/{message['ID']}")
             detail.raise_for_status()
             parser = Links()
             parser.feed(detail.json()["HTML"])
             for link in parser.values:
                 parsed = urlsplit(link)
+                has_provider_verify_link |= parsed.path == "/auth/v1/verify"
                 if confirmation:
                     if (
                         parsed.scheme == "http"
@@ -57,7 +65,11 @@ def captured_link(mail: httpx.Client, email: str, *, confirmation: bool = False)
                 ):
                     return link
         time.sleep(0.25)
-    raise RuntimeError("Captured Auth email was not found")
+    raise CapturedLinkError(
+        f"{'Confirmation' if confirmation else 'Recovery'} link missing. "
+        f"Message received: {message_received}. "
+        f"Provider verification path present: {has_provider_verify_link}."
+    )
 
 
 def register(
@@ -244,6 +256,8 @@ def main() -> int:
         # Never echo HTTP errors, credentials, passwords, or reset links.
         if isinstance(error, httpx.HTTPStatusError):
             print("Auth response status:", error.response.status_code, error.request.url.path)
+        if isinstance(error, CapturedLinkError):
+            print(error)
         print(f"Local Auth smoke failed at {stage} ({type(error).__name__}); details redacted.")
         result = 1
     finally:
