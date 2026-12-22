@@ -4,6 +4,26 @@ The person profile and Catch up cards open the same Phase 9 schedule dialog. It 
 
 Updated November 22, 2026. This describes the architecture through Phase 5 portable recovery and the target private release. Verification is tracked in [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md). Imported architecture history is retained in reference/ARCHITECTURE.md.
 
+## Phase 10 architecture - December 18, 2026
+
+The [Phase 10 scope](PROJECT.md#phase-10---group-meetups-personal-context-and-upcoming-calendar) preserves the existing per-person meetup model. A bounded group-create service validates the date and participants and calls a caller-scoped repository transaction with a durable idempotency receipt. All participants receive independent entries or none do. Keep existing latest-meetup and reminder-cycle rules. Calendar plans derive from `next_scheduled_on`; confirming a plan requires matching its expected date/revision and completing/clearing it atomically with idempotency.
+
+Profile context uses bounded `personal_note` and validated `conversation_topics` fields on the existing forced-RLS people row. A dedicated revision-checked context RPC and read endpoint keep these fields out of regular people-list responses. Both sections load on demand through session-owned queries keyed by person and revision. The atomic batch RPC uses the backup lock, parent row locks, and an owned receipt anchored to a participant, so person/account deletion cascades it. The receipt stores a digest and count, not note text. Calendar views derive an agenda from owned people and the account's local date. Mutations invalidate affected people/history; context is refreshed by revision and removed on deletion or library restore. No new calendar store, scheduler or external calendar connection is introduced.
+
+Alembic `0011_relationship_context` adds fields, bounded topic validation, receipts and invoker RPCs. New backup RPCs include context while version 1 accepts optional fields for older files. An older application cannot restore the extended backup; use Phase 10 for that file. Existing delete-all cascades receipts. Local migration, concurrent batch retry, and two-user API and Data API isolation passed on loopback Supabase.
+
+The library navigation uses two equal CSS columns at phone widths. Its existing resize observer accounts for the grid height when scrolling a profile heading below the sticky navigation.
+
+The signed-in account renders its Menu button into the shared brand header with a React portal. The settings drawer and its state stay inside the signed-in account lifecycle.
+
+Catch up and Weekly review share `DueList`. The heading and card text use the same leading inset at each breakpoint. Both use a shared surface per reminder group and reuse the existing profile and logging handlers. The Calendar agenda uses the same row styles with its existing date-selection and plan handlers.
+
+Alembic `0012_calendar_colors` adds a nullable palette value to the owner-scoped person row. Create and edit use the existing journal RPC, which keeps the value when an edit omits it. The Calendar derives its dots from the same signed-in people query as the agenda. The color picker uses those same visual tokens and saves through the person form. Portable backup RPCs round-trip the value, with null for older files.
+
+Required fields use a shared label with a decorative asterisk and keep their existing native or custom required semantics.
+
+The compact People list partitions the signed-in people query into active and archived rows. The archive switch controls the second list and stays in memory while a profile is open. Each row retains the profile opener identity for keyboard focus return.
+
 ## Implemented foundation
 
 The repository contains strict React/TypeScript, FastAPI, generated OpenAPI contracts, Alembic and a Vercel entrypoint. `/design` uses synthetic fixtures. Root/login, forgotten-password, reset-password and private account-preference screens use managed Supabase Auth. Only appearance is persisted in browser storage; access tokens, account state and drafts stay in tab memory. Refresh tokens are discarded. There are no external fonts/assets or telemetry.
@@ -222,6 +242,10 @@ Catch up and the sender use the saved timezone to hold cadence reminders through
 
 The private sender claims per-device, per-person, per-local-day receipts. Each send rechecks current eligibility, quiet hours and name preference under the device lock. An opaque tag distinguishes different people at the push provider and in the service worker while collapsing retry copies for the same receipt. The sender checks up to four devices and claims up to four deliveries per run. Browser clients with the older worker need the updated worker to display separate notifications.
 
+On a send failure, server logs identify request preparation, connection failure, or the provider's HTTP status. Apple responses can also report a documented reason code. Logs omit the subscription, credentials, notification content, exception messages, and raw provider responses.
+
+VAPID supports a mail contact or HTTPS origin. The Preview and Production signing keys remain separate. The token audience is the push provider's origin.
+
 React Hook Form owns interactive form values and submit state. Managed Auth remains responsible for credentials. Confirmation dialogs, navigation, and browser push permission remain ordinary component state and browser interactions.
 
 The compact profile and month-by-month history read from the same per-person meetup query. The presentation groups completed dates by calendar month and renders entries for each open month. Expansion state stays with the open profile. Edit, deletion and manual refresh continue through the existing history query and journal paths. The profile's collapsed nudge disclosure owns the current reminder summary and controls.
@@ -229,3 +253,5 @@ The compact profile and month-by-month history read from the same per-person mee
 The meetup editor uses the form's opening date and note as the baseline for discard confirmation.
 
 Local development can point the Auth API at an explicit alternate IPv4 loopback port when Windows reserves the default port. Production Auth still requires HTTPS.
+
+The per-person push trial used the isolated Preview database, a branch-scoped signing key and job credential, and the private Preview Worker pointed at the exact tested deployment. The private Worker has no active trigger or job credential after trial cleanup.

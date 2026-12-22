@@ -176,6 +176,8 @@ Close and Escape dismiss **Add person** without a confirmation prompt.
 
 Full history lets each month expand independently. Profile actions sit at the top. **Nudge settings** and **Recent meetups** start collapsed.
 
+Phase 8 commit `79385aa` passed both Linux jobs and is on the [protected Preview](https://i-love-people-fdb9uj1ur-smooshy.vercel.app) with Alembic `0010_person_reminders`. Browser, ownership, and closed-page Chrome push checks passed. Follow [the per-person reminder trial](docs/PUSH_SETUP.md#per-person-reminder-trial) for the iPhone review and cleanup.
+
 ## Phase 7 implementation — November 24, 2026
 
 Managed email signup, the heart loading indicator, searchable timezone selection, and settings success toasts are implemented on `codex/phase-7-signup`. Local database checks and both Linux CI jobs passed for the Phase 7 review. The protected Preview serves `2ed4f49` with readiness and signup routes verified. Use [Phase 7 Preview setup](docs/AUTH_SETUP.md#phase-7-protected-preview-signup) for sender setup and real-inbox checks. Signup defaults off outside the local test setup. The protected Production release continues to serve Phase 6.
@@ -194,8 +196,52 @@ The user reports that caching works and all three Preview device checks pass. Pr
 
 The protected Production release source merged as `488753f` after PR checks, and both exact `main` CI jobs passed. The approved [migration workflow](https://github.com/TonyL-dev/I-Love-People/actions/runs/45708562342) passed at Alembic `0009_push_names`. The owner reported passing the staged signed-in meetup smoke, and synthetic cleanup was verified. Vercel promoted `dpl_EAawwHLQExAg6Ry1ouUKdtcSgjur` to protected Production. Stable HTTP checks passed with Production Auth and signup closed. The owner confirmed sign-in and the reset redirect on stable Production, completing the protected rollout.
 
+## Phase 8 push diagnostics — November 27, 2026
+
+Both protected Preview iPhone attempts returned Apple HTTP 403 `BadJwtToken` on diagnostic build `b078c2f`. [Implementation status](docs/IMPLEMENTATION_STATUS.md#protected-phase-8-preview--november-27-2026) records the scoped reset, successful CI, and the remaining closed-app iPhone test.
+
+Preview build `647d0ee` uses the app's HTTPS origin as its VAPID contact. Apple accepted both reminders using the existing test subscription and signing key. The Preview Worker now targets this build. The owner confirmed both notifications appeared on the iPhone.
+
+The owner confirmed the updated Phase 8 screens still work in iPhone Safari with larger text and VoiceOver. See [device review](docs/DEVICE_REVIEW.md#phase-8-device-review--november-27-2026).
+
+The owner confirmed the remaining reminder checks for planned dates, generic wording, and device opt-out. Phase 8 Preview acceptance is complete. Trial cleanup and the gated Production rollout are pending.
+
+The owner authorized rollout. PR #7 merged as `337c20a`. The Preview trigger, Worker credentials, temporary Vercel access and disposable account were removed. [Phase 8 rollout evidence](docs/IMPLEMENTATION_STATUS.md#phase-8-production-rollout) tracks staged verification and the protected migration.
+
+Both main CI jobs passed and the staging deployment passed protected HTTP checks. The owner confirmed a current backup. [Production migration run 46085262299](https://github.com/TonyL-dev/I-Love-People/actions/runs/46085262299) is waiting for its required reviewer.
+
+The reviewer approved the migration, the workflow passed, and Production is at Alembic `0010_person_reminders`. Post-migration checks passed for the protected staged build. Signed-in staged verification remains open before promotion.
+
+November 29, 2026. The owner reported the signed-in staging test passed and the Production account count returned to its baseline. Vercel promoted the tested build to the protected stable site and live HTTP and Auth configuration checks passed. See [Phase 8 rollout evidence](docs/IMPLEMENTATION_STATUS.md#phase-8-production-rollout).
+
 ## Phase 9 mobile meetup actions — December 10, 2026
 
 The person profile and Catch up cards offer scheduling alongside logging. Meetup date controls stay within the dialog, and the snooze button has its own row. Use the loopback-only synthetic account for review and record iPhone Safari evidence separately. See [Phase 9 status](docs/IMPLEMENTATION_STATUS.md#phase-9-mobile-meetup-actions--december-10-2026).
 
-December 14, 2026. The user approved the Phase 9 review and confirmed testing on iPhone Safari. Hosted verification remains pending.
+December 14, 2026. The user approved the Phase 9 review and confirmed testing on iPhone Safari. Review branch `codex/phase-9-mobile-meetup-actions` is published and both GitHub Checks jobs passed at `2512ca1`. The protected Preview serves that commit and passed HTTP checks against the isolated Preview database. A disposable login is seeded for the hosted Safari check. See [Phase 9 status](docs/IMPLEMENTATION_STATUS.md#phase-9-mobile-meetup-actions--december-10-2026).
+
+The user approved the protected Phase 9 Preview and authorized Production rollout. The Preview review account was removed. PR #8 merged as `b4a01d9` and both exact-main Checks jobs passed. The staged `1ddaa0d` deployment passed protected HTTP and signed-in browser checks. The disposable Production account and its data were removed and absence was verified. Vercel promoted the tested deployment and stable HTTP and recovery URL checks passed. See [Phase 9 rollout evidence](docs/IMPLEMENTATION_STATUS.md#phase-9-production-staging).
+
+## Phase 10 roadmap - December 18, 2026
+
+Phase 10 source implementation is complete locally, including Alembic `0011_relationship_context`, atomic batch logging, private context and calendar views. Docker and browser loopback access were restored. The local migration and synthetic two-user API/Data API checks passed. See [implementation status](docs/IMPLEMENTATION_STATUS.md#phase-10-implementation---december-18-2026) for browser evidence and remaining release gates.
+
+The four library tabs use a two-by-two grid on phones. Keep both columns equal and center the checkmark and label together on the selected tab. Keep button positions and sizes stable during tab changes.
+
+The signed-in Menu button lives on the right of the brand header. Keep drawer state in the signed-in account and return focus to the header button when the drawer closes.
+
+Phase 10 adds an optional calendar color per person through Alembic `0012_calendar_colors`. Use the same dots in the color picker and calendar. Preserve the color in portable backups and updates that omit the field. Verify the in-app calendar with synthetic same-date plans.
+
+Use the shared required label for mandatory form fields. Retain native or ARIA required semantics and show the red asterisk next to the label.
+
+Keep the People list compact. Each person uses a full-width row with a visible meetup summary and focus return from the profile.
+
+Show all active people in the People tab. The switch below the active list reveals muted archived rows and preserves its state when opening a profile.
+
+Catch up and Weekly review group headings share the card text inset and use the 8 px spacing token above the first card.
+
+Catch up uses divided rows in one surface per reminder group. The person's name opens the profile, and Log meetup and Schedule remain visible on each row.
+
+Weekly review and the Calendar agenda use the same compact row pattern. Keep review reasons and priorities readable, and retain the visible Calendar actions.
+
+The user selected multi-person meetup logging, personal notes and conversation topics, and an upcoming meetup calendar. Follow [Phase 10 scope and acceptance checks](docs/PROJECT.md#phase-10---group-meetups-personal-context-and-upcoming-calendar). Preserve independent history and reminder cycles, use caller-scoped atomic batch writes, keep private context out of notifications, and reuse the existing planned date. The earlier planning session defined scope only; implementation followed above.

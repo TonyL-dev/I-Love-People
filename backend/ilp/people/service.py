@@ -6,7 +6,14 @@ from zoneinfo import ZoneInfo
 from ilp.auth.models import Identity
 from ilp.auth.repository import ProfileRepository
 from ilp.people.due import derive, due_order
-from ilp.people.models import Meetup, MeetupInput, Person
+from ilp.people.models import (
+    GroupMeetupCreate,
+    GroupMeetupResult,
+    Meetup,
+    MeetupInput,
+    Person,
+    PersonContext,
+)
 from ilp.people.repository import JournalFailure, PeopleRepository
 
 
@@ -28,6 +35,25 @@ class PeopleService:
         if not any(p.id == person for p in self.people(account)):
             raise JournalFailure(404)
         return [Meetup.model_validate(row) for row in self.repository.meetups(account, person)]
+
+    def group_meetup(self, account: Identity, value: GroupMeetupCreate) -> GroupMeetupResult:
+        timezone = self.profiles.read(account.owner_id, account.token).timezone
+        today = datetime.now(ZoneInfo(timezone)).date()
+        if value.completed_on > today or (value.planned_on and value.planned_on > today):
+            raise JournalFailure(422)
+        return GroupMeetupResult.model_validate(
+            self.repository.group_meetup(account, value.model_dump(mode="json"))
+        )
+
+    def context(self, account: Identity, person: UUID) -> PersonContext:
+        return PersonContext.model_validate(self.repository.context(account, person))
+
+    def save_context(self, account: Identity, person: UUID, value: PersonContext) -> PersonContext:
+        return PersonContext.model_validate(
+            self.repository.save_context(
+                account, person, value.revision, value.model_dump(mode="json", exclude={"revision"})
+            )
+        )
 
     def write(
         self,

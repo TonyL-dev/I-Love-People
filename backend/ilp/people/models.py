@@ -4,6 +4,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+CalendarColor = Literal["red", "orange", "green", "teal", "blue", "purple"]
+
 
 class PersonInput(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
@@ -13,6 +15,7 @@ class PersonInput(BaseModel):
     cadence_unit: Literal["days", "weeks", "months"] | None = None
     archived: bool = False
     next_scheduled_on: date | None = None
+    calendar_color: CalendarColor | None = None
 
     @model_validator(mode="after")
     def paired_cadence(self) -> "PersonInput":
@@ -70,3 +73,46 @@ class Meetup(MeetupInput):
     revision: int
     created_at: datetime
     updated_at: datetime
+
+
+class GroupMeetupCreate(MeetupCreate):
+    person_ids: list[UUID] = Field(min_length=1, max_length=50)
+    planned_on: date | None = None
+    expected_revision: int | None = Field(default=None, ge=1)
+
+    @model_validator(mode="after")
+    def validate_participants(self) -> "GroupMeetupCreate":
+        if len(set(self.person_ids)) != len(self.person_ids):
+            raise ValueError("Duplicate participants")
+        if (self.planned_on is None) != (self.expected_revision is None) or (
+            self.planned_on is not None and len(self.person_ids) != 1
+        ):
+            raise ValueError("Invalid plan confirmation")
+        return self
+
+
+class GroupMeetupResult(BaseModel):
+    count: int = Field(ge=1, le=50)
+
+
+class ConversationTopic(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    id: UUID
+    text: str = Field(min_length=1, max_length=500)
+    discussed: bool = False
+
+
+class ContextInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    personal_note: str = Field(default="", max_length=4000)
+    conversation_topics: list[ConversationTopic] = Field(default_factory=list, max_length=100)
+
+    @model_validator(mode="after")
+    def unique_topics(self) -> "ContextInput":
+        if len({topic.id for topic in self.conversation_topics}) != len(self.conversation_topics):
+            raise ValueError("Duplicate conversation topic")
+        return self
+
+
+class PersonContext(ContextInput):
+    revision: int = Field(ge=1)

@@ -40,6 +40,9 @@ class PeopleRepository:
                 "23505": 409,
                 "23514": 422,
                 "22007": 422,
+                "22023": 422,
+                "22P02": 422,
+                "23502": 422,
             }.get(code, 503)
             raise JournalFailure(status)
         return response.json()
@@ -59,7 +62,11 @@ class PeopleRepository:
             account,
             "people",
             {
-                "select": "*,meetups(completed_on)",
+                "select": (
+                    "id,name,priority,cadence_count,cadence_unit,archived,revision,"
+                    "created_at,updated_at,paused,snoozed_until,dismissed_on,"
+                    "next_scheduled_on,calendar_color,meetups(completed_on)"
+                ),
                 "owner_id": "eq." + str(account.owner_id),
                 "order": "name,id",
                 "meetups.order": "completed_on.desc",
@@ -88,6 +95,36 @@ class PeopleRepository:
             body={
                 "action": action,
                 "target": str(target),
+                "expected": revision,
+                "payload": payload,
+            },
+        )
+
+    def group_meetup(self, account: Identity, payload: dict[str, Any]) -> Any:
+        return self.request(account, "rpc/group_meetup_write", body={"payload": payload})
+
+    def context(self, account: Identity, person: UUID) -> Any:
+        rows = self.request(
+            account,
+            "people",
+            params={
+                "id": "eq." + str(person),
+                "owner_id": "eq." + str(account.owner_id),
+                "select": "revision,personal_note,conversation_topics",
+            },
+        )
+        if not rows:
+            raise JournalFailure(404)
+        return rows[0]
+
+    def save_context(
+        self, account: Identity, person: UUID, revision: int, payload: dict[str, Any]
+    ) -> Any:
+        return self.request(
+            account,
+            "rpc/person_context_write",
+            body={
+                "target": str(person),
                 "expected": revision,
                 "payload": payload,
             },

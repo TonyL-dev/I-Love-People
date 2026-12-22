@@ -44,6 +44,8 @@ Use semantic CSS custom properties with light and dark values. Components consum
 
 Respect `prefers-color-scheme` and offer System, Light, and Dark settings. Check actual foreground/background combinations, including focus, errors, hover, and disabled states. Target WCAG 2.2 AA, including 4.5:1 normal text, 3:1 large text, and 3:1 required control indicators. Decorative separators are distinct from boundaries needed to identify a control. Use visible labels and icons alongside status colors. Avoid making distance or overdue status feel punitive.
 
+Calendar colors use named options and separate light and dark tokens. The color picker shows a round dot beside each name and beside the current choice. Each date retains its scheduled count in its accessible name, and agenda dots sit beside the person's visible name.
+
 ## Spacing and geometry
 
 | Token family | Starting values |
@@ -59,6 +61,16 @@ Respect `prefers-color-scheme` and offer System, Light, and Dark settings. Check
 
 Use layout gaps and shared padding tokens. Keep related content close and place larger gaps between sections. Reserve shadows for floating layers. Use blur only where contrast stays legible, with an opaque fallback. Respect iPhone safe areas and leave sufficient space above sticky controls and the software keyboard.
 
+On Catch up and Weekly review, align each group heading with the text inside its cards. Use the 8 px spacing token between the heading and the first card, with more space between groups.
+
+In Catch up, use one surface per reminder group with dividers between rows. Keep the profile control on the person's name and place both meetup actions next to the summary with room to wrap.
+
+Use the same divided rows in Weekly review and the Calendar agenda. Keep review details and calendar dates legible in supporting text, and let the visible actions wrap at narrow or enlarged sizes.
+
+The signed-in People list uses a compact exception to the person row height. Give each full-width row at least 56 px, separate rows with a divider, and let the name and meetup summary wrap as space requires.
+
+Place the archive switch below the active list. Use muted colors for archived rows and keep their text readable and their full row interactive.
+
 ## Screens and components
 
 - Login has the app name, a short purpose statement, labeled inputs, one primary sign-in action, and an accessible recovery link. Support password managers and paste. The password visibility eye sits inside the end of the input and retains a 44 px target with an accessible Show or Hide password label.
@@ -66,6 +78,7 @@ Use layout gaps and shared padding tokens. Keep related content close and place 
 - Person detail presents name, meetup information, and “Log meetup” first. Group editable preferences and history into readable sections.
 - Use a single column on phones. Wider layouts may introduce a navigation rail and detail pane when each retains comfortable space. Preserve state when resizing.
 - Build shared buttons, fields, person rows, dialogs, menus, notices, and empty states. Define default, hover, pressed, keyboard focus, disabled, loading, success, and error behavior wherever applicable.
+- Mark required fields with a red asterisk beside the label. Use native required semantics or the corresponding ARIA state alongside the visual cue. Mark a required choice across several controls on the group legend.
 - Use a consistent bundled, web-licensed outline icon family with a shared stroke weight. Give icon-only actions accessible names. Review asset licenses before adding them.
 - Browser API loading uses a large, centered heart over the current screen. The modal blocks pointer and keyboard input until the requests finish. Errors identify what failed and provide an actionable retry. Empty states explain the next useful action. Preserve form input after recoverable failures.
 - Dialogs have a title, intentional initial focus, keyboard dismissal, focus containment, and focus return. Confirm destructive operations with the affected person's name.
@@ -104,11 +117,13 @@ Save representative screenshots and record visual review separately from automat
 
 Clearly mark the current library section using the semantic action/on-action pair, a check mark, programmatic current state and a matching heading. Keep section context available when scrolling. Person opening shows an explicit detail view, brings its heading and Back action into view, and returns focus/list context on Back. Account for wrapping navigation at enlarged text sizes.
 
+On phone-width screens, use two equal columns for the four library tabs. Center the selected checkmark and label together. Give labels the same wrapping width across selection states so switching tabs keeps the grid stable.
+
 Show a concise toast only after a mutation is confirmed. Use a polite status announcement, an accessible 44 px dismiss control and a safe-area-aware position. Allow seven idle seconds and pause expiration on hover/focus. Do not steal focus, emit success on failure, store private messages persistently, or invent an Undo operation. Retain useful inline errors.
 
 
 ## Settings drawer and inline success cue - November 19, 2026
 
-Keep preferences/account controls behind a labeled Menu action in a right-side native modal. Preserve the current library view underneath; provide Close, Escape/backdrop dismissal and focus return. Initial focus belongs on Close to avoid opening a mobile keyboard without intent. Let the heading/Close row wrap at large text sizes and keep Close visible during scrolling.
+Put the signed-in Menu button on the right of the brand header. It opens preferences and account controls in a right-side native modal. Preserve the current library view underneath and support Close, Escape and backdrop dismissal with focus return to Menu. Initial focus belongs on Close to avoid opening a mobile keyboard without intent. Let the heading and Close row wrap at large text sizes and keep Close visible during scrolling.
 
 Center the toast's dismiss icon inside its button. Align the success and dismiss icons with the first message line at mobile and desktop widths. The message can wrap. Constrain gaps and padding on narrow enlarged-text layouts so ordinary words remain readable. Preserve the accessible dismiss target and existing announcement and lifetime rules.

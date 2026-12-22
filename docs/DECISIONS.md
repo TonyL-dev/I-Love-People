@@ -1,6 +1,35 @@
 # Decisions
 
+## Phase 10 planning decisions - December 18, 2026
+
+- Prefer atomic batch logging of independently editable entries over a shared-event lifecycle, preserving individual history and cadence.
+- Keep profile context separate from dated history and exclude it from push payloads.
+- Reuse one planned date per person and require explicit confirmation of elapsed plans. Keep external calendar export and sync outside Phase 10.
+- These are proposed boundaries for [Phase 10](PROJECT.md#phase-10---group-meetups-personal-context-and-upcoming-calendar), not shipped behavior.
+
+Local implementation uses the existing person revision and RLS for context; bounded topic records are validated as a JSON array and one explicit save protects the context from conflicting edits. Group receipts have an owner-consistent anchor foreign key for deletion cleanup and do not store note text. Separate Phase 10 backup RPCs retain older runtime RPC names for application rollback. The new app reads older backups; an older app will not restore the new extended backup. The loopback Supabase drill verified migration, backup restore, revision conflicts and isolation. Hosted verification remains pending.
+
 Phase 9 puts the planned date on a profile action next to **Log meetup** and offers a named scheduling action on Catch up cards. Both open a date-only dialog with an explicit save, so changing plans and recording a completed meetup each have their own entry point.
+
+The four Phase 10 library tabs use two equal columns at viewport widths of 600 CSS px or less. The selected checkmark sits beside the label, and the label has the same wrapping width in both states.
+
+Place the signed-in Menu button at the right edge of the shared header. The signed-in account continues to control the drawer through its existing state and focus behavior.
+
+Catch up and Weekly review use a smaller gap between a heading and its first card than between groups. Their headings align to the card text. Apple's Calendar screenshot shows this relationship for the Location group. [iPhone Calendar guide](https://support.apple.com/en-ca/guide/iphone/-iph3d110f84/ios)
+
+Catch up uses grouped person rows with concise dates and short visible action labels. The accessible names for Log meetup and Schedule include the person's name. The name button opens the existing profile.
+
+Weekly review uses its existing reason to show the last meetup, cadence and due date together with the private priority. Calendar groups current, later and unresolved plans within their own sections and uses short action labels on each row.
+
+Store a named color from a six-color palette for each person. The picker and calendar use the same dots and light and dark tokens. The default choice uses a neutral dot. Date counts and agenda names give users the same scheduling information without using color. The choice belongs to the in-app calendar.
+
+Required form labels use the app's light and dark danger color for the asterisk. The selection requirement for group meetups is shown on the group legend. The scheduling date remains optional because clearing it cancels the plan.
+
+Send calendar color only when the person form changes it, including an explicit null to clear a saved color. Keep meetup-date guidance in the completed-meetup form.
+
+Group the signed-in People list in one surface with a divider between full-width rows. Keep the name and last-meetup summary visible with space to wrap.
+
+Show all active people together. The archive switch reveals a separate muted list without hiding active rows. The group meetup participant picker keeps its search field.
 
 Updated November 22, 2026. These decisions define the project architecture and how it evolved. Current verification and release gates are in [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md).
 
@@ -225,3 +254,13 @@ Group Log meetup, Edit person, Archive or Restore, and Delete above the profile 
 Prompt before discarding a meetup draft only while its date or note differs from its opening values. Restoring both values allows immediate dismissal.
 
 Close and Escape dismiss the **Add person** draft directly. Saving is an explicit action.
+
+The timezone popup scrolls within its listbox while the combobox retains keyboard focus. Form-field foreground and background update together when changing appearance.
+
+## Phase 8 push diagnostics — November 27, 2026
+
+Keep provider diagnostics in server logs with a fixed list of Apple reason codes. A malformed or unfamiliar provider response records only its HTTP status and an unknown reason. Delivery outcomes and retry rules remain the same.
+
+Use the app's HTTPS origin as the Preview VAPID contact. Apple accepted the controlled retry after replacing the synthetic mail contact and keeping the existing signing key and subscription. The existing mail contact format remains supported.
+
+Stage the Production build from the merged Phase 8 source with its Production browser policy. Apply the additive database upgrade via the existing protected workflow before signing into the staged build for verification.

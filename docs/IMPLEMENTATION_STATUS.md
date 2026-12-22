@@ -13,7 +13,58 @@ Updated November 26, 2026. Phases 0 through 6 are accepted. The private release 
 | 6 Enhancements | Accepted and live in protected Production. The owner confirmed a scheduled named reminder on iPhone. |
 | 7 Signup and interface refinements | [Preview signup and recovery verified](#phase-7-preview-email-recovery--november-25-2026). Device checks passed by user report. Public Production registration is a separate rollout. |
 | 8 Forms, person view, and reminders | [Implemented locally](#phase-8-form-organization--november-26-2026). The timezone-only build is on protected Preview. The session cache is live on protected Production. |
-| 9 Mobile meetup actions | [Local review](#phase-9-mobile-meetup-actions--december-10-2026) |
+| 9 Mobile meetup actions | [Live in protected Production](#phase-9-production-staging) |
+| 10 Group meetups, personal context, upcoming calendar | [Local source, database and browser evidence](#phase-10-implementation---december-18-2026); hosted and device acceptance pending |
+
+## Phase 10 implementation - December 18, 2026
+
+Implemented group logging from profiles and People, including participant search, shared date/note, retry receipts and independent history. Private notes and topic management use a dedicated context endpoint and shared person revision. Calendar month/agenda screens reuse the existing plan date, show unresolved plans, offer atomic confirmation, and export date-only calendar files without private notes. Alembic `0011_relationship_context` contains the SQL operations, RLS, validation and backup changes. OpenAPI and TypeScript contracts regenerated and matched.
+
+Focused backend tests passed (32 cases across phase10, people and due, plus 31 selected push/Docker-loopback/local-services cases); Ruff and mypy passed. Frontend unit/component checks passed (10 tests), strict typing and production build passed; baseline design contrast passed. Alembic reports the expected single head. The full Python suite was interrupted after 19 tests rather than claimed as passing. The local database startup failed because Docker Desktop Linux Engine pipe access was denied. Both normal and alternate browser loopback URLs were inaccessible due to socket permissions. Synthetic database and browser regressions were added but not run successfully. No real local migration, API/Data API isolation, visual review, hosted CI/Preview, device review or Production rollout is inferred. Release remains unaccepted.
+
+The access retry reached Docker Engine 29.9.3 and verified all four Supabase ports on `127.0.0.1`. The full source check passed with 114 Python tests and 10 frontend tests, matching generated contracts and a production build. The first database run assumed a duplicate signup must arrive inside the one-second local email cooldown. The smoke test now accepts the documented rate-limit response or verifies that a resend returns the same account without a session. The complete `db-check` rerun passed through Alembic `0011_relationship_context`, including captured Auth mail, two-user API/Data API isolation, group retries, plan confirmation, context conflicts, and backup restore. Synthetic accounts were cleaned up.
+
+Chrome passed 44 of 46 tests in the initial run, including the Phase 10 phone flow and 320 px calendar reflow. Both remaining tests passed on rerun after scoping their meetup-history selectors to the Recent meetups region. The Phase 10 phone calendar screenshot was inspected. The live Chrome Auth journey passed on a standalone rerun after the concurrent run failed during sign-in after reload. Signup, account persistence, responsive checks and captured-email reset passed with fixture cleanup. The pre-existing loopback-only Supabase stack was left running. Hosted CI, protected Preview, physical iPhone Safari/VoiceOver, and calendar import review remain open.
+
+### Phone navigation follow-up
+
+The four library tabs fill two equal columns at widths up to 600 CSS px. Selection changes the button color and shows a corner checkmark without shifting the button grid. Local Chrome verified stable tab positions and sizes at 390 and 430 px and at 320 px with 200% text. The existing navigation, profile focus, accessibility and Phase 10 browser flows also passed. Phone-width screenshots were inspected in Chrome. Physical iPhone review and hosted verification remain open.
+
+After user feedback, the phone tab checkmark increased from 12 to 20 CSS px and uses a heavier stroke. The Chrome grid check passed again at all three widths, and screenshots at 390 px and 320 px with 200% text show the checkmark clear of the labels.
+
+The 20 px checkmark now sits beside the selected label, and the pair is centered in the button. The Chrome regression verifies alignment and stable button positions at 390 and 430 px and at 320 px with 200% text, where longer labels wrap.
+
+The signed-in Menu moved from the account heading to the right side of the brand bar. Chrome verified placement in light and dark at 320, 390, 768 and 1440 px, along with 200% text reflow, keyboard focus return, and preservation of the selected profile and search.
+
+The Catch up and Weekly review group headings now align with the card text and use an 8 CSS px gap at default text size. Chrome verified both reported Catch up headings at 390, 768 and 1440 px and at 320 px with 200% text. The phone-width screenshot was inspected and the navigation and profile-focus check passed.
+
+### Person colors in Calendar
+
+Add person and Edit person offer six named colors and Default. The in-app month grid shows one dot per scheduled person, and agenda rows show the same dots beside the names. Alembic `0012_calendar_colors` stores the optional value in the existing owner-scoped profile and adds it to portable backup export and restore.
+
+Local source, contract and build checks passed. Chrome verified the picker save and calendar indicators, and the frontend component test covers two plans on one day and the default dot. The real local database drill passed migration, owner isolation, invalid palette rejection, color preservation on reschedule, clearing the color, and backup round-trip. Hosted and physical iPhone verification remain pending.
+
+The color dropdown now shows round dots beside Default and all six named options, with the chosen dot visible when closed. Chrome verified pointer and keyboard selection, Escape dismissal, and saving the chosen color at 390 px. The phone-width picker screenshot was inspected.
+
+Required form labels now show red asterisks in both appearances. Native and custom required semantics accompany the visual cue, and the group meetup legend identifies the participant requirement. The Chrome checks cover account forms in light and dark, conditional cadence, meetup date and optional notes, notification preferences, backups, and the sample meetup form.
+
+A local Edit person report exposed an API process still running the pre-color contract. A synthetic probe reproduced its 422 response with a redundant calendar color and passed after omitting the field. The person form now sends color only when it changes and reports person validation without a meetup-date hint. The current API saved a chosen color and preserved an elapsed plan in the synthetic probe. Three focused Chrome tests and TypeScript passed. The old local API process requires a restart to accept color changes.
+
+The loopback API was restarted with the current source and verified through the running frontend. A disposable Chrome account edited a person with a past scheduled date, saved Purple, and reopened Edit person to confirm the color. The live API read confirmed the date was preserved, and the disposable account was removed.
+
+The People tab now uses compact full-width rows in one list surface. Chrome measured three ordinary rows within 190 px at 390 px wide and verified meetup summaries, long-name reflow at 200% text, profile activation, and return focus. The phone-width list screenshot was inspected.
+
+The People tab shows all active people without a search field. A switch below the list reveals muted archived rows when any exist. Chrome verified that toggling leaves active rows visible, that the archived appearance works in light and dark, and that opening an archived profile and going Back preserves the switch and restores row focus.
+
+Catch up now groups people in a shared surface per reminder group, with divided rows, concise dates, and visible Log meetup and Schedule actions. The name opens the profile. Five targeted Chrome checks passed, including compact row spacing, heading alignment, keyboard focus return, meetup actions, and 320 px reflow with 200% text. The grouped phone screenshot was inspected. Source checks and the live local signup, scheduling, nudge and account-recovery browser drill also passed.
+
+Weekly review and the Calendar agenda now use the same divided rows. Review retains the reason, private priority and Log meetup action. Calendar retains dates, color dots and the change, confirm and export actions. Chrome verified grouped rows, profile focus return, 320 px reflow at 200% text, plan confirmation, scheduling and the calendar file download. Phone-width captures of both layouts were inspected. The live local account and reminder browser drill passed.
+
+The Calendar Export button and its download code were subsequently removed at the user's request. Calendar import review is outside the Phase 10 gates. The focused Chrome flow verified that the agenda still opens the date editor and confirms past plans.
+
+## Phase 10 planning - December 18, 2026
+
+The user selected multi-person meetup logging, personal notes and conversation topics, and an upcoming meetup calendar. [Phase 10 acceptance](PROJECT.md#phase-10---group-meetups-personal-context-and-upcoming-calendar) defines scope, privacy, compatibility and release checks. The earlier planning session changed documentation only; implementation followed as recorded above.
 
 ## Phase 9 mobile meetup actions — December 10, 2026
 
@@ -25,7 +76,23 @@ Signed-in Chrome verified plan setting and clearing, plan preservation through p
 
 The Catch up card now opens the same schedule form as the profile. Signed-in Chrome at 390 px verified opening and dismissing the form, focus return, moving a scheduled person to **Taking a pause**, and reopening the saved date from that card.
 
-December 14, 2026. The user approved the Phase 9 review and confirmed testing on iPhone Safari. Separately, after restarting the local web and API servers, Chrome verified the review login and opening Maya's schedule form from Catch up. Hosted verification remains pending.
+December 14, 2026. The user approved the Phase 9 review and confirmed testing on iPhone Safari. Separately, after restarting the local web and API servers, Chrome verified the review login and opening Maya's schedule form from Catch up.
+
+The Phase 9 review branch was published from `main`. Both [GitHub Checks jobs](https://github.com/TonyL-dev/I-Love-People/actions/runs/49308960009) passed for `2512ca1`. The preceding run failed twice during the synthetic Auth confirmation step. The review branch adds a redacted mail diagnostic for that check.
+
+December 14, 2026. Vercel's Git integration built `2512ca1` as [protected Preview deployment dpl_DEMz2fARz9AAC7to7iVNnTVJf6rQ](https://i-love-people-kmoa9sppi-smooshy.vercel.app). Unauthenticated access redirects to Vercel sign-in. Authenticated HTTP checks passed for the app, reset route, manifest, bundled JavaScript, API health, readiness, and signed-out people API denial. Auth and CSP point to the isolated Preview project at Alembic `0010_person_reminders`. The app signup flag is disabled. The provider still permits email signup and denies anonymous sign-ins. Provisioning used a confirmed disposable account without email and verified sign-in, two synthetic profiles, and schedule save and clear through the CI-passed backend against the Preview database. Signed-in Safari review of the hosted build remains pending. Remove the disposable account after review.
+
+The user subsequently approved the protected Phase 9 Preview and authorized the Production rollout. The Preview review account was removed and its absence was verified.
+
+### Phase 9 Production staging
+
+[PR #8](https://github.com/TonyL-dev/I-Love-People/pull/8) passed both jobs and merged as `b4a01d9`. Both [Checks jobs on that exact main commit](https://github.com/TonyL-dev/I-Love-People/actions/runs/49319473359) passed. Production already uses Alembic `0010_person_reminders`, and Phase 9 adds no migration. The staging commit `1ddaa0d` substitutes the Production Auth origin in `vercel.json`.
+
+The [protected staged build](https://i-love-people-au7je57sp-smooshy.vercel.app) passed Vercel sign-in protection, Production Auth and browser policy, disabled app signup, app and reset routes, manifest, service worker, API health, readiness and signed-out people API denial. The Production provider also has signup and anonymous sign-ins disabled.
+
+The signed-in staged browser test created, reopened, edited and deleted a synthetic meetup. Saving a schedule from Catch up moved the person to Taking a pause, clearing the schedule restored eligibility, and snooze and sign-out passed. The owner confirmed the backup and authorized removal of the disposable account and its data. Production reported zero test users, people and meetups after cleanup.
+
+Vercel promoted the tested `dpl_8twWPuNw8kDhECEf6evq8guZWjcS` deployment to the [stable Production URL](https://i-love-people.vercel.app/). Stable verification confirmed the exact deployment, Vercel protection, Production Auth and CSP, readiness, app and reset routes, JS and CSS, manifest, service worker, no-store API responses, and denial of signed-out people requests. The Supabase dashboard lists the exact stable Site URL and reset redirect. The signed-in browser result applies to the staged build. Rollback target: `dpl_EytRW7xMRkDY62WGgNGTgvCA2fgK`.
 
 ## Phase 7 implementation — November 24, 2026
 
@@ -93,7 +160,7 @@ The completed local implementation migrates the remaining React forms, compacts 
 
 Local source verification includes 98 Python and seven frontend unit tests. All 44 Chrome checks passed across the full run and focused rerun. The live local Chrome journey saved and cleared a plan, checked Catch up and history, and passed the 320 px reflow and automated accessibility check at 200% text. Inspected synthetic 390 px and enlarged 320 px captures. Local Supabase advisors returned no warnings or errors.
 
-The full revision still needs hosted CI, the protected Preview trial, and physical iPhone Safari and VoiceOver review. The [per-person reminder trial](PUSH_SETUP.md#per-person-reminder-trial) covers live provider delivery and device behavior.
+Hosted CI and Preview evidence are recorded below. The [per-person reminder trial](PUSH_SETUP.md#per-person-reminder-trial) covers the remaining iPhone Safari and VoiceOver review.
 
 ### Compact meetup history
 
@@ -108,6 +175,40 @@ The meetup editor now asks for discard confirmation only when the draft differs 
 Focused Chrome verification confirmed that Close and Escape dismiss an unsaved **Add person** draft immediately. Reopening the form starts a blank draft.
 
 November 27 local restart. Windows reserved the configured Docker ports. A temporary configuration under `.tools/` moved Supabase to verified loopback-only ports 55421–55424. The app still ran on 5173, and the synthetic account could sign in and read both saved meetups.
+
+### Protected Phase 8 Preview — November 27, 2026
+
+[Draft PR #7](https://github.com/TonyL-dev/I-Love-People/pull/7) publishes the approved updates. The first CI run identified an accessibility issue with the timezone popup. The corrected build makes the combobox listbox the scroll container and switches form-field colors together when appearance changes. Both [Linux CI jobs](https://github.com/TonyL-dev/I-Love-People/actions/runs/46065322777) passed for `79385aa`.
+
+The [protected Preview](https://i-love-people-fdb9uj1ur-smooshy.vercel.app) serves `79385aa` as `dpl_8dVqEXP7UmPSVzkFMQEW3dGYc2hN`. Isolated Preview migration `0010_person_reminders` succeeded on two runs. Forced RLS and denial of client-role access were verified for per-person delivery receipts. Protected HTTP, Preview CSP, signed-out API denial, owned plan edits and two-user API and Data API isolation passed. A signed-in 390 px Chrome journey verified the compact profile, independent months, and direct dismissal of Add person and an untouched meetup edit.
+
+Live Chrome received separately tagged named reminders for both eligible synthetic people while the app page was closed. A repeat dispatch sent zero. Two attempts used separate desktop subscriptions, and zero active desktop devices remained before the phone trial. The isolated Preview Worker has its own trial bindings and a five-minute schedule. Cloudflare reported a successful automatic invocation with one subrequest and zero errors by 4:02 p.m. Toronto time. The disposable phone-review account remains seeded. Physical iPhone Safari, VoiceOver, and closed-app delivery review are pending.
+
+The user requested a notification reset. Cleared two failed records for the sole active Preview test device and ran the sender again. It checked one device and reported two failures and zero sends. The device stayed enrolled with names enabled.
+
+A second requested reset cleared both failed records. The protected job again checked one device, recorded two failures, and sent zero alerts outside the configured quiet hours.
+
+Diagnostics commit `b078c2f` passed [both Linux CI jobs](https://github.com/TonyL-dev/I-Love-People/actions/runs/46071041585). The [protected diagnostic Preview](https://i-love-people-bf82auqix-smooshy.vercel.app) passed health and database readiness. Clearing the two failed receipts for the sole synthetic iPhone subscription and running the diagnostic sender once returned HTTP 200 with two failed and zero sent. Both runtime records show Apple HTTP 403 `BadJwtToken`. The reason identifies Web Push authentication and leaves the specific rejected token field undetermined. The scheduled Preview Worker still targets the original trial deployment. The iPhone delivery gate remains open.
+
+The [corrected protected Preview](https://i-love-people-ag5v7f66w-smooshy.vercel.app) serves `647d0ee` after [both Linux CI jobs passed](https://github.com/TonyL-dev/I-Love-People/actions/runs/46077756065). Health, readiness, and denial of an unauthenticated job call passed. Replacing the branch-scoped synthetic VAPID contact with the app's HTTPS origin kept the signing key and subscription in place. At 5:40 p.m. Toronto time, Apple accepted two test pushes. The two receipts show first-attempt success and an immediate repeat job sent zero. The private Preview Worker now targets the corrected build on its five-minute schedule. The stable Production deployment still resolves to `dpl_EAawwHLQExAg6Ry1ouUKdtcSgjur`. Physical display of both notifications remains to be confirmed on the installed iPhone app.
+
+The owner confirmed both Preview notifications appeared on the iPhone. This completes the Phase 8 iPhone notification display check.
+
+The owner confirmed the [Phase 8 Safari review](DEVICE_REVIEW.md#phase-8-device-review--november-27-2026) with larger text and VoiceOver.
+
+The owner also confirmed that a planned meetup holds its reminder, reminders resume after the planned date, generic notifications work, and device opt-out works. Together with CI and the protected Preview checks, this closes Phase 8 Preview acceptance. Trial cleanup and the gated Production rollout are pending.
+
+### Phase 8 Production rollout
+
+The owner authorized rollout. Removed the Preview Worker trigger and both Worker secret bindings, deleted the disposable account, and verified zero trial devices and orphaned receipts. Vercel rejected the revoked trial bypass and its local credential file was removed. Three branch-scoped Preview settings remain for removal. PR #7 merged as `337c20a`. Production staging commit `e3aa6f3` substitutes only the Production Auth origin in the browser policy. The stable site still resolves to `dpl_EAawwHLQExAg6Ry1ouUKdtcSgjur` and the Production migration starts from `0009_push_names`.
+
+Both jobs in [the exact main Checks run](https://github.com/TonyL-dev/I-Love-People/actions/runs/46082151891) passed after a retry of the local database job, whose first attempt timed out waiting for a local Auth confirmation email. The [protected staging build](https://i-love-people-i3597c4kp-smooshy.vercel.app) is ready as `dpl_EytRW7xMRkDY62WGgNGTgvCA2fgK`. Unauthenticated access redirects to Vercel sign-in. Protected HTTP checks passed for the Production Auth origin and browser policy, disabled registration, health, readiness, app and reset routes, manifest, service worker, and denied signed-out access to the people API. Owner backup confirmation is pending before dispatching the protected migration. Signed-in staged smoke and promotion follow the migration.
+
+The owner confirmed the Production backup is saved. [Production migration run 46085262299](https://github.com/TonyL-dev/I-Love-People/actions/runs/46085262299) was dispatched on protected `main` at `337c20a` and is waiting for the required Production environment reviewer.
+
+The owner approved the Production migration. The job passed and a separate read confirmed Alembic `0010_person_reminders` on Production. The new delivery table has forced row-level security and denies reads to both client roles. Post-migration staged health, readiness, Production Auth origin, disabled signup, and signed-out API denial passed. The stable alias still resolves to the preceding release. The signed-in staged test and disposable account cleanup precede promotion.
+
+November 29, 2026. The owner reported that the signed-in staged check passed. Production had one account after the test, matching the pre-test account count. Vercel promoted the tested deployment `dpl_EytRW7xMRkDY62WGgNGTgvCA2fgK` to the stable Production URL. The stable alias, hosting protection, health, readiness, Production Auth and browser policy, disabled signup, reset page, service worker, and signed-out people API denial passed. The prior deployment `dpl_EAawwHLQExAg6Ry1ouUKdtcSgjur` is the rollback target. At the first check, one Production device remained enrolled and no per-person sends or failures were recorded for the local day. A post-release iPhone reminder remains unobserved.
 
 ## Phase 5 implementation — November 22, 2026
 

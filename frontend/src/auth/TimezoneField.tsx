@@ -1,4 +1,5 @@
 import { useId, useRef, useState } from 'react';
+import { RequiredLabel } from '../ui/RequiredLabel';
 
 function timezoneLabel(id: string) {
   const parts = id.replaceAll('_', ' ').split('/');
@@ -45,7 +46,7 @@ export function TimezoneField({
 
   return (
     <div className="timezone-picker">
-      <label htmlFor={id}>Timezone</label>
+      <RequiredLabel htmlFor={id} text="Timezone" />
       <input
         id={id}
         type="text"
@@ -55,6 +56,7 @@ export function TimezoneField({
         value={open ? search : selected.label}
         disabled={disabled}
         aria-autocomplete="list"
+        aria-required="true"
         aria-controls={listId}
         aria-expanded={open}
         aria-activedescendant={active ? `${listId}-${highlight}` : undefined}

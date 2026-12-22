@@ -1,15 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
-import { useForm, useWatch } from 'react-hook-form';
-import { ArrowLeft, Check } from 'lucide-react';
+import { Controller, useForm, useWatch } from 'react-hook-form';
+import { ArrowLeft, Check, ChevronRight } from 'lucide-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { AccountError, sessionStore, type Session } from '../auth/client';
-import { meetupKey, peopleKey } from '../api/accountCache';
+import { contextKey, meetupKey, peopleKey } from '../api/accountCache';
 import { Button } from '../ui/Button';
+import { RequiredLabel, RequiredText } from '../ui/RequiredLabel';
 import { Dialog } from '../ui/Dialog';
 import { journal, failureMessage, type Person, type PersonInput, type Meetup } from './client';
 import { MeetupHistory } from './MeetupHistory';
 import { DueList, NudgeControls } from './NudgeViews';
 import { today, useAccountDay } from './accountDay';
+import { PersonContextSections } from './PersonContext';
+import { MeetupCalendar } from './MeetupCalendar';
+import { CalendarColorField } from './CalendarColorField';
 
 const levels = [
   ['closest', 'Closest - make time regularly', 2, 'weeks'],
@@ -20,6 +24,7 @@ const levels = [
 
 type PersonDraft = {
   name: string;
+  calendar_color: NonNullable<PersonInput['calendar_color']> | '';
   priority: NonNullable<PersonInput['priority']> | '';
   cadence_unit: NonNullable<PersonInput['cadence_unit']> | '';
   cadence_count: number;
@@ -51,6 +56,7 @@ function PersonEditor({
   } = useForm<PersonDraft>({
     defaultValues: {
       name: person?.name ?? '',
+      calendar_color: person?.calendar_color ?? '',
       priority: person?.priority ?? '',
       cadence_unit: person?.cadence_unit ?? '',
       cadence_count: person?.cadence_count ?? 1,
@@ -80,8 +86,10 @@ function PersonEditor({
       );
       return;
     }
+    const color = draft.calendar_color || null;
     const payload: PersonInput = {
       name,
+      ...(color !== (person?.calendar_color ?? null) ? { calendar_color: color } : {}),
       priority: draft.priority || null,
       cadence_unit: draft.cadence_unit || null,
       cadence_count: draft.cadence_unit ? draft.cadence_count : null,
@@ -110,8 +118,7 @@ function PersonEditor({
       }}
     >
       <form className="stack" onSubmit={(event) => void submit(event)}>
-        <label>
-          Name
+        <RequiredLabel text="Name">
           <input
             required
             maxLength={120}
@@ -119,12 +126,19 @@ function PersonEditor({
             aria-describedby={nameError ? 'person-name-error' : undefined}
             {...register('name', { onChange: () => clearErrors('name') })}
           />
-        </label>
+        </RequiredLabel>
         {nameError && (
           <p id="person-name-error" role="alert" className="error-text">
             {nameError}
           </p>
         )}
+        <Controller
+          control={control}
+          name="calendar_color"
+          render={({ field }) => (
+            <CalendarColorField value={field.value} onChange={field.onChange} disabled={busy} />
+          )}
+        />
         <label htmlFor="person-priority">
           Private priority
           <select id="person-priority" {...register('priority')}>
@@ -168,8 +182,7 @@ function PersonEditor({
           </select>
         </label>
         {cadenceUnit && (
-          <label>
-            Every
+          <RequiredLabel text="Every">
             <input
               type="number"
               required
@@ -177,7 +190,7 @@ function PersonEditor({
               max={365}
               {...register('cadence_count', { valueAsNumber: true })}
             />
-          </label>
+          </RequiredLabel>
         )}
         {errors.root?.save?.message && (
           <p role="alert" className="error-text">
@@ -285,6 +298,8 @@ function ScheduleEditor({
 
 function MeetupEditor({
   person,
+  people,
+  plan,
   meetup,
   timezone,
   session,
@@ -292,7 +307,9 @@ function MeetupEditor({
   close,
   reloadConflict,
 }: {
-  person: Person;
+  person: Person | null;
+  people: Person[];
+  plan: Person | null;
   meetup: Meetup | null;
   timezone: string;
   session: Session;
@@ -302,47 +319,157 @@ function MeetupEditor({
 }) {
   const {
     register,
+    control,
+    setValue,
     handleSubmit,
     setError,
     formState: { errors, isDirty, isSubmitting: busy },
   } = useForm({
     defaultValues: {
-      completed_on: meetup?.completed_on ?? today(timezone),
+      completed_on: meetup?.completed_on ?? plan?.next_scheduled_on ?? today(timezone),
       note: meetup?.note ?? '',
+      person_ids: person ? [person.id] : ([] as string[]),
     },
   });
+  const [query, setQuery] = useState('');
+  const participants = useWatch({ control, name: 'person_ids' });
+  const available = people.filter(
+    (entry) => !entry.archived && entry.name.toLowerCase().includes(query.toLowerCase()),
+  );
+  const [showParticipants, setShowParticipants] = useState(!person);
   const [requestId] = useState(() => crypto.randomUUID());
   // A retry retains the exact payload/key after an ambiguous transport failure.
-  const [submitted, setSubmitted] = useState<{ completed_on: string; note: string } | null>(null);
+  const [submitted, setSubmitted] = useState<{
+    completed_on: string;
+    note: string;
+    person_ids: string[];
+  } | null>(null);
   const error = errors.root?.save?.message;
   const submit = handleSubmit(async (draft) => {
     const payload = submitted ?? draft;
+    if (!payload.person_ids.length) {
+      setError('root.save', { message: 'Select at least one person.' });
+      return;
+    }
     setSubmitted(payload);
     try {
-      await journal(
-        session,
-        meetup ? `meetups/${meetup.id}` : `people/${person.id}/meetups`,
-        meetup ? 'PUT' : 'POST',
-        { ...payload, ...(meetup ? { revision: meetup.revision } : { request_id: requestId }) },
+      const { person_ids, ...entry } = payload;
+      if (plan || person_ids.length > 1 || !person) {
+        await journal(session, 'meetups/group', 'POST', {
+          ...entry,
+          person_ids,
+          request_id: requestId,
+          ...(plan ? { planned_on: plan.next_scheduled_on, expected_revision: plan.revision } : {}),
+        });
+      } else {
+        await journal(
+          session,
+          meetup ? `meetups/${meetup.id}` : `people/${person.id}/meetups`,
+          meetup ? 'PUT' : 'POST',
+          {
+            ...entry,
+            ...(meetup ? { revision: meetup.revision } : { request_id: requestId }),
+          },
+        );
+      }
+      done(
+        meetup
+          ? 'Meetup updated.'
+          : plan
+            ? 'Planned meetup confirmed.'
+            : person_ids.length > 1
+              ? `Meetup logged for ${person_ids.length} people.`
+              : 'Meetup logged.',
       );
-      done(meetup ? 'Meetup updated.' : 'Meetup logged.');
     } catch (failure) {
       reloadConflict(failure);
-      setError('root.save', { message: failureMessage(failure) });
+      if (failure instanceof AccountError && [404, 422].includes(failure.status)) {
+        setSubmitted(null);
+      }
+      setError('root.save', {
+        message: failureMessage(
+          failure,
+          'Check the date and form values. Completed meetups cannot be in the future.',
+        ),
+      });
     }
   });
   return (
     <Dialog
       open
-      title={`${meetup ? 'Edit' : 'Log'} meetup with ${person.name}`}
+      title={
+        plan
+          ? `Confirm meetup with ${plan.name}`
+          : person
+            ? `${meetup ? 'Edit' : 'Log'} meetup with ${person.name}`
+            : 'Log group meetup'
+      }
       initialFocus="close"
       onRequestClose={() => {
         if (!busy && (!isDirty || window.confirm('Discard this meetup form?'))) close();
       }}
     >
       <form className="stack" onSubmit={(event) => void submit(event)}>
-        <label>
-          Meetup date
+        {!meetup && !plan && !person?.archived && (
+          <>
+            {person && !showParticipants && (
+              <Button onClick={() => setShowParticipants(true)}>Add more people</Button>
+            )}
+            {showParticipants && (
+              <fieldset className="stack stack--small participant-picker">
+                <legend>
+                  <RequiredText>People ({participants.length} selected)</RequiredText>
+                  <span className="visually-hidden"> Select at least one person.</span>
+                </legend>
+                <label>
+                  Search participants
+                  <input
+                    type="search"
+                    value={query}
+                    onChange={(event) => setQuery(event.target.value)}
+                    disabled={!!submitted}
+                  />
+                </label>
+                {participants.length > 0 && (
+                  <p className="supporting">
+                    Selected:{' '}
+                    {people
+                      .filter((p) => participants.includes(p.id))
+                      .map((p) => p.name)
+                      .join(', ')}
+                  </p>
+                )}
+                <div className="stack stack--small participant-options">
+                  {available.length === 0 && <p className="secondary">No matching people.</p>}
+                  {available.map((p) => (
+                    <label className="checkbox-row" key={p.id}>
+                      <input
+                        type="checkbox"
+                        checked={participants.includes(p.id)}
+                        disabled={
+                          !!submitted ||
+                          p.id === person?.id ||
+                          (participants.length >= 50 && !participants.includes(p.id))
+                        }
+                        onChange={(event) =>
+                          setValue(
+                            'person_ids',
+                            event.target.checked
+                              ? [...participants, p.id]
+                              : participants.filter((id) => id !== p.id),
+                            { shouldDirty: true },
+                          )
+                        }
+                      />{' '}
+                      {p.name}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            )}
+          </>
+        )}
+        <RequiredLabel text="Meetup date">
           <input
             type="date"
             required
@@ -350,7 +477,7 @@ function MeetupEditor({
             {...register('completed_on')}
             disabled={submitted !== null}
           />
-        </label>
+        </RequiredLabel>
         <label>
           Note (optional)
           <textarea maxLength={2000} {...register('note')} disabled={submitted !== null} />
@@ -358,7 +485,7 @@ function MeetupEditor({
         <p className="supporting secondary">Dates use your saved timezone: {timezone}.</p>
         {error && (
           <p role="alert" className="error-text">
-            {error} Retry sends the same entry.
+            {error} {submitted && 'Retry sends the same entry.'}
           </p>
         )}
         <Button type="submit" variant="primary" busy={busy}>
@@ -366,6 +493,41 @@ function MeetupEditor({
         </Button>
       </form>
     </Dialog>
+  );
+}
+
+function PeopleList({
+  people,
+  label,
+  openPerson,
+}: {
+  people: Person[];
+  label: string;
+  openPerson: (id: string, trigger: HTMLButtonElement) => void;
+}) {
+  return (
+    <ul className="person-list people-index" role="list" aria-label={label}>
+      {people.map((p) => (
+        <li key={p.id} className="people-index__row" data-archived={p.archived}>
+          <span className="people-index__content" aria-hidden="true">
+            <span id={`library-person-name-${p.id}`}>{p.name}</span>
+            <span id={`library-person-meetup-${p.id}`} className="supporting secondary">
+              {p.archived && <span className="visually-hidden">Archived. </span>}
+              {p.last_seen ? `Last meetup: ${p.last_seen}` : 'No meetup logged'}
+            </span>
+          </span>
+          <ChevronRight aria-hidden="true" size={18} />
+          <Button
+            id={`library-person-${p.id}`}
+            variant="quiet"
+            className="people-index__entry"
+            aria-labelledby={`library-person-name-${p.id}`}
+            aria-describedby={`library-person-meetup-${p.id}`}
+            onClick={(event) => openPerson(p.id, event.currentTarget)}
+          />
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -387,11 +549,12 @@ export function PeoplePage({
   });
   const people = peopleQuery.data;
   const [selected, setSelected] = useState<string | null>(null);
-  const [query, setQuery] = useState('');
-  const [archived, setArchived] = useState(false);
-  const [view, setView] = useState<'catchup' | 'people' | 'review'>('catchup');
+  const [showArchived, setShowArchived] = useState(false);
+  const [view, setView] = useState<'catchup' | 'people' | 'review' | 'calendar'>('catchup');
   const [error, setError] = useState('');
-  const [editor, setEditor] = useState<'person' | 'meetup' | 'schedule' | null>(null);
+  const [editor, setEditor] = useState<
+    'person' | 'meetup' | 'schedule' | 'group' | 'confirm-plan' | null
+  >(null);
   const [editingPerson, setEditingPerson] = useState<Person | null>(null);
   const [editingMeetup, setEditingMeetup] = useState<Meetup | null>(null);
   const [confirmation, setConfirmation] = useState<{
@@ -411,6 +574,8 @@ export function PeoplePage({
   const opener = useRef<HTMLButtonElement | null>(null);
   const [busy, setBusy] = useState(false);
   const person = people?.find((p) => p.id === selected);
+  const activePeople = people?.filter((p) => !p.archived) ?? [];
+  const archivedPeople = people?.filter((p) => p.archived) ?? [];
   const historyQuery = useQuery({
     queryKey: [...meetupKey, selected],
     queryFn: ({ signal }) =>
@@ -419,7 +584,12 @@ export function PeoplePage({
   });
   const history = historyQuery.data;
   const readError = peopleQuery.error ?? historyQuery.error;
-  const viewTitle = { catchup: 'Catch up', people: 'People', review: 'Weekly review' }[view];
+  const viewTitle = {
+    catchup: 'Catch up',
+    people: 'People',
+    review: 'Weekly review',
+    calendar: 'Calendar',
+  }[view];
   useEffect(() => {
     const nav = navigation.current;
     if (!nav) return;
@@ -501,7 +671,7 @@ export function PeoplePage({
         </p>
       </div>
       <nav ref={navigation} className="library-navigation actions" aria-label="Your library">
-        {(['catchup', 'people', 'review'] as const).map((value) => (
+        {(['catchup', 'people', 'review', 'calendar'] as const).map((value) => (
           <Button
             key={value}
             variant={view === value ? 'primary' : 'secondary'}
@@ -512,8 +682,19 @@ export function PeoplePage({
               setSelected(null);
             }}
           >
-            {view === value && <Check aria-hidden="true" size={18} />}
-            {{ catchup: 'Catch up', people: 'People', review: 'Weekly review' }[value]}
+            {view === value && (
+              <Check aria-hidden="true" className="library-navigation__check" size={18} />
+            )}
+            <span className="library-navigation__label">
+              {
+                {
+                  catchup: 'Catch up',
+                  people: 'People',
+                  review: 'Weekly review',
+                  calendar: 'Calendar',
+                }[value]
+              }
+            </span>
           </Button>
         ))}
       </nav>
@@ -531,25 +712,12 @@ export function PeoplePage({
           Add person
         </Button>
         <Button onClick={() => void peopleQuery.refetch()}>Refresh people</Button>
+        {view === 'people' && !person && (
+          <Button disabled={!activePeople.length} onClick={() => setEditor('group')}>
+            Log group meetup
+          </Button>
+        )}
       </div>
-      {view === 'people' && !person && (
-        <>
-          <label>
-            Search people
-            <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} />
-          </label>
-        </>
-      )}
-      {view === 'people' && !person && (
-        <label className="checkbox-row">
-          <input
-            type="checkbox"
-            checked={archived}
-            onChange={(e) => setArchived(e.target.checked)}
-          />{' '}
-          Show archived people
-        </label>
-      )}
       {readError && (
         <p role="alert" className="error-text">
           {failureMessage(readError)}
@@ -558,16 +726,19 @@ export function PeoplePage({
       {people && !people.length && (
         <p>No people yet. Add someone, then log a meetup whenever you like.</p>
       )}
-      {view === 'people' &&
-        !person &&
-        people &&
-        people.length > 0 &&
-        !people.some(
-          (p) =>
-            p.archived === archived &&
-            p.name.toLocaleLowerCase().includes(query.toLocaleLowerCase()),
-        ) && <p>No matching people.</p>}
-      {view !== 'people' && people && !person && (
+      {view === 'calendar' && people && !person && (
+        <MeetupCalendar
+          people={people}
+          today={date}
+          open={openPerson}
+          schedule={openSchedule}
+          confirm={(p) => {
+            setEditingPerson(p);
+            setEditor('confirm-plan');
+          }}
+        />
+      )}
+      {(view === 'catchup' || view === 'review') && people && !person && (
         <DueList
           people={people}
           review={view === 'review'}
@@ -580,28 +751,36 @@ export function PeoplePage({
           }}
         />
       )}
-      {view === 'people' && !person && (
+      {view === 'people' && !person && people && people.length > 0 && (
         <div className="stack">
-          {people
-            ?.filter(
-              (p) =>
-                p.archived === archived &&
-                p.name.toLocaleLowerCase().includes(query.toLocaleLowerCase()),
-            )
-            .map((p) => (
-              <div className="surface stack" key={p.id}>
-                <Button
-                  id={`library-person-${p.id}`}
-                  variant="quiet"
-                  onClick={(event) => openPerson(p.id, event.currentTarget)}
-                >
-                  {p.name}
-                </Button>
-                <p className="secondary">
-                  {p.last_seen ? `Last meetup: ${p.last_seen}` : 'No meetup logged'}
-                </p>
+          {activePeople.length > 0 ? (
+            <PeopleList people={activePeople} label="People" openPerson={openPerson} />
+          ) : (
+            <p>No active people.</p>
+          )}
+          {archivedPeople.length > 0 && (
+            <div className="stack stack--small">
+              <Button
+                className="people-archive-toggle"
+                role="switch"
+                aria-checked={showArchived}
+                aria-controls="archived-people"
+                onClick={() => setShowArchived(!showArchived)}
+              >
+                Show archived people
+                <span className="people-archive-toggle__track" aria-hidden="true" />
+              </Button>
+              <div id="archived-people" hidden={!showArchived}>
+                {showArchived && (
+                  <PeopleList
+                    people={archivedPeople}
+                    label="Archived people"
+                    openPerson={openPerson}
+                  />
+                )}
               </div>
-            ))}
+            </div>
+          )}
         </div>
       )}
       {person && (
@@ -732,6 +911,13 @@ export function PeoplePage({
               }}
               reloadConflict={reloadConflict}
             />
+            <PersonContextSections
+              key={`context-${person.id}`}
+              person={person}
+              session={session}
+              notify={notify}
+              onSaved={refreshPeople}
+            />
           </MeetupHistory>
         </section>
       )}
@@ -754,21 +940,32 @@ export function PeoplePage({
           reloadConflict={reloadConflict}
         />
       )}
-      {editor === 'meetup' && person && (
-        <MeetupEditor
-          person={person}
-          meetup={editingMeetup}
-          timezone={timezone}
-          session={session}
-          done={(message) => {
-            if (!done(message)) return;
-            refreshPeople();
-            refreshHistory(person.id);
-          }}
-          close={closeEditor}
-          reloadConflict={(failure) => reloadConflict(failure, person.id)}
-        />
-      )}
+      {((editor === 'meetup' && person) ||
+        editor === 'group' ||
+        (editor === 'confirm-plan' && editingPerson)) &&
+        people && (
+          <MeetupEditor
+            person={
+              editor === 'confirm-plan'
+                ? editingPerson
+                : editor === 'group'
+                  ? null
+                  : (person ?? null)
+            }
+            people={people}
+            plan={editor === 'confirm-plan' ? editingPerson : null}
+            meetup={editor === 'meetup' ? editingMeetup : null}
+            timezone={timezone}
+            session={session}
+            done={(message) => {
+              if (!done(message)) return;
+              refreshPeople();
+              void cache.invalidateQueries({ queryKey: meetupKey });
+            }}
+            close={closeEditor}
+            reloadConflict={(failure) => reloadConflict(failure, person?.id)}
+          />
+        )}
       {confirmation && (
         <Dialog
           open
@@ -798,6 +995,7 @@ export function PeoplePage({
                       else if (confirmation.method === 'DELETE') {
                         setSelected(null);
                         cache.removeQueries({ queryKey: [...meetupKey, confirmation.personId] });
+                        cache.removeQueries({ queryKey: [...contextKey, confirmation.personId] });
                       }
                     },
                     (e) => {

@@ -481,6 +481,18 @@ for (const appearance of ['light', 'dark']) {
         else if (name === 'sign-in')
           await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeEnabled();
         else await expect(page.getByRole('button', { name: 'Send reset link' })).toBeEnabled();
+        const marks = page.locator('form label .required-mark');
+        await expect(marks).toHaveCount(name === 'recovery' ? 1 : 2);
+        for (const mark of await marks.all()) {
+          const style = await mark.evaluate((element) => {
+            const asterisk = getComputedStyle(element, '::before');
+            return { content: asterisk.content, color: asterisk.color };
+          });
+          expect(style).toEqual({
+            content: '"*"',
+            color: appearance === 'dark' ? 'rgb(255, 180, 171)' : 'rgb(180, 35, 24)',
+          });
+        }
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
           true,
         );
@@ -562,13 +574,15 @@ test('people and meetup browser journey, cadence confirmation and deletion', asy
   expect(people).toHaveLength(0);
   await addPerson.click();
   const dialog = page.getByRole('dialog');
+  const marks = dialog.locator('.required-mark');
+  await expect(marks).toHaveCount(1);
   await dialog.getByLabel('Name', { exact: true }).fill('Synthetic Maya');
   await dialog.getByLabel('Private priority').selectOption('closest');
   await expect(dialog.getByLabel('Cadence', { exact: true })).toHaveValue('');
   await dialog.getByRole('button', { name: 'Use suggested cadence: every 2 weeks' }).click();
   await expect(dialog.getByLabel('Cadence', { exact: true })).toHaveValue('weeks');
+  await expect(marks).toHaveCount(2);
   await dialog.getByRole('button', { name: 'Save person', exact: true }).click();
-  await page.getByLabel('Search people').fill('maya');
   await page.getByRole('button', { name: 'Synthetic Maya', exact: true }).click();
   const personActions = page.getByRole('group', { name: 'Person actions' });
   await expect(personActions.getByRole('button')).toHaveText([
@@ -579,10 +593,11 @@ test('people and meetup browser journey, cadence confirmation and deletion', asy
     'Delete person',
   ]);
   await personActions.getByRole('button', { name: 'Log meetup', exact: true }).click();
+  await expect(marks).toHaveCount(1);
   await dialog.getByLabel('Meetup date').fill('2020-02-29');
   await dialog.getByLabel('Note (optional)').fill('Synthetic walk');
   await dialog.getByRole('button', { name: 'Save meetup', exact: true }).click();
-  await page.locator('.recent-meetups > summary').click();
+  await page.getByRole('region', { name: 'Recent meetups' }).locator('summary').first().click();
   await expect(page.locator('summary').getByText('Synthetic walk', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Delete person', exact: true }).click();
   await expect(dialog).toContainText('Synthetic Maya');
@@ -616,14 +631,19 @@ test('people long names and editors reflow at large text with keyboard focus', a
   await page.goto('/');
   await signIn(page);
   await page.getByRole('button', { name: 'People', exact: true }).click();
-  await page.getByRole('button', { name, exact: true }).click();
   await page.evaluate(() => {
     document.documentElement.style.fontSize = '200%';
   });
+  const entry = page.getByRole('button', { name, exact: true });
+  await expect(entry).toHaveAccessibleDescription('No meetup logged');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await entry.click();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.getByRole('button', { name: 'Edit person', exact: true }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByLabel('Name', { exact: true })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(dialog.getByRole('combobox', { name: 'Calendar color' })).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(dialog.getByLabel('Private priority')).toBeFocused();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -651,6 +671,160 @@ const nudgePerson = {
   suppression: null,
   reason: 'Last meetup 2020-02-29; every 2 weeks; catch-up date 2020-03-14',
 };
+
+test('People shows all active people and reveals muted archived rows below the list', async ({
+  page,
+}) => {
+  await mockAccount(page);
+  await page.route('**/api/people', (route) =>
+    route.fulfill({
+      json: [
+        { ...nudgePerson, name: 'Maya Chen' },
+        { ...nudgePerson, id: 'synthetic-jo', name: 'Jo Lee', last_seen: null },
+        { ...nudgePerson, id: 'synthetic-ravi', name: 'Ravi Singh' },
+        { ...nudgePerson, id: 'synthetic-sam', name: 'Sam Ray', archived: true },
+      ],
+    }),
+  );
+  await page.route('**/api/people/*/meetups', (route) => route.fulfill({ json: [] }));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await signIn(page);
+  await page.getByRole('button', { name: 'People', exact: true }).click();
+  const list = page.getByRole('list', { name: 'People', exact: true });
+  const rows = list.getByRole('button');
+  await expect(rows).toHaveCount(3);
+  await expect(rows.nth(0)).toHaveAccessibleDescription('Last meetup: 2020-02-29');
+  await expect(rows.nth(1)).toHaveAccessibleDescription('No meetup logged');
+  const listBounds = (await list.boundingBox())!;
+  expect(listBounds.height).toBeLessThan(190);
+  for (const row of await rows.all()) {
+    const bounds = (await row.boundingBox())!;
+    expect(bounds.width).toBeCloseTo(listBounds.width);
+    expect(bounds.height).toBeGreaterThanOrEqual(44);
+  }
+  await expect(page.getByRole('searchbox')).toHaveCount(0);
+  const toggle = page.getByRole('switch', { name: 'Show archived people' });
+  const archivedList = page.getByRole('list', { name: 'Archived people' });
+  await expect(toggle).not.toBeChecked();
+  expect((await toggle.boundingBox())!.y).toBeGreaterThan(listBounds.y + listBounds.height);
+  await expect(archivedList).toHaveCount(0);
+  await toggle.press('Space');
+  await expect(toggle).toBeChecked();
+  await expect(rows).toHaveCount(3);
+  const archived = archivedList.getByRole('button', { name: 'Sam Ray' });
+  await expect(archived).toHaveAccessibleDescription('Archived. Last meetup: 2020-02-29');
+  await expect(archived).toHaveCSS('color', 'rgb(99, 99, 102)');
+  await archivedList.screenshot({ path: test.info().outputPath('archived-people-phone.png') });
+  await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
+  await expect(archived).toHaveCSS('color', 'rgb(174, 174, 178)');
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await archived.click();
+  await expect(page.getByRole('button', { name: 'Restore person' })).toBeVisible();
+  await page.getByRole('button', { name: 'Back to People' }).click();
+  await expect(toggle).toBeChecked();
+  await expect(archived).toBeFocused();
+  await toggle.click();
+  await expect(archivedList).toHaveCount(0);
+  await expect(rows).toHaveCount(3);
+});
+
+test('Catch up groups people into compact rows with profile and meetup actions', async ({
+  page,
+}) => {
+  await mockAccount(page);
+  const newPerson = {
+    ...nudgePerson,
+    id: '33333333-3333-4333-8333-333333333333',
+    name: 'Synthetic Jo',
+    cadence_count: null,
+    cadence_unit: null,
+    last_seen: null,
+    due_on: null,
+    eligible_on: null,
+    timing: 'unknown',
+    reason: 'No meetup logged',
+  };
+  const secondDue = {
+    ...nudgePerson,
+    id: '22222222-2222-4222-8222-222222222222',
+    name: 'Synthetic Alex',
+  };
+  await page.route('**/api/people', (route) =>
+    route.fulfill({ json: [nudgePerson, secondDue, newPerson] }),
+  );
+  await page.route('**/api/people/*/meetups', (route) => route.fulfill({ json: [] }));
+  await page.goto('/');
+  await signIn(page);
+  for (const { width, scale } of [
+    { width: 390, scale: 1 },
+    { width: 768, scale: 1 },
+    { width: 1440, scale: 1 },
+    { width: 320, scale: 2 },
+  ]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.evaluate((size) => {
+      document.documentElement.style.fontSize = `${size * 100}%`;
+    }, scale);
+    for (const name of ['Time to catch up', 'No meetup logged']) {
+      const section = page.getByRole('region', { name, exact: true });
+      const card = section.getByRole('article').first();
+      const heading = (await section.getByRole('heading', { level: 3 }).boundingBox())!;
+      const person = (await card.getByRole('heading', { level: 4 }).boundingBox())!;
+      const surface = (await card.boundingBox())!;
+      expect(heading.x).toBeCloseTo(person.x, 0);
+      expect(surface.y - heading.y - heading.height).toBeCloseTo(8 * scale, 0);
+    }
+    if (width === 390) {
+      const due = page.getByRole('region', { name: 'Time to catch up', exact: true });
+      const rows = due.getByRole('article');
+      await expect(rows).toHaveCount(2);
+      const first = (await rows.nth(0).boundingBox())!;
+      const second = (await rows.nth(1).boundingBox())!;
+      expect(first.height).toBeLessThan(160);
+      expect(second.y).toBeCloseTo(first.y + first.height, 0);
+      await due.screenshot({ path: test.info().outputPath('catch-up-section-phone.png') });
+    }
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  const row = page.getByRole('article').filter({ hasText: 'Synthetic Maya' });
+  const profile = row.getByRole('button', { name: 'Synthetic Maya', exact: true });
+  const schedule = row.getByRole('button', { name: 'Schedule meetup with Synthetic Maya' });
+  await expect(schedule).toHaveText('Schedule');
+  await schedule.click();
+  const dialog = page.getByRole('dialog', { name: 'Schedule meetup with Synthetic Maya' });
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(schedule).toBeFocused();
+  await profile.click();
+  await expect(page.getByRole('heading', { name: 'Synthetic Maya', exact: true })).toBeFocused();
+  await page.getByRole('button', { name: 'Back to Catch up' }).click();
+  await expect(profile).toBeFocused();
+  const log = row.getByRole('button', { name: 'Log meetup with Synthetic Maya' });
+  await expect(log).toHaveText('Log meetup');
+  await log.click();
+  await expect(page.getByRole('dialog', { name: 'Log meetup with Synthetic Maya' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Weekly review', exact: true }).click();
+  const review = page.getByRole('region', { name: 'Weekly review', exact: true });
+  await expect(review.getByRole('article')).toHaveCount(2);
+  await expect(review.getByText(nudgePerson.reason).first()).toBeVisible();
+  await expect(review.getByText('Private priority: Closest').first()).toBeVisible();
+  await expect(review.getByRole('button', { name: 'Log meetup with Synthetic Maya' })).toHaveText(
+    'Log meetup',
+  );
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  const reviewPerson = review.getByRole('button', { name: 'Synthetic Maya', exact: true });
+  await reviewPerson.click();
+  await page.getByRole('button', { name: 'Back to Weekly review' }).click();
+  await expect(reviewPerson).toBeFocused();
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.evaluate(() => (document.documentElement.style.fontSize = '100%'));
+  await review
+    .getByRole('region', { name: 'Time to catch up', exact: true })
+    .screenshot({ path: test.info().outputPath('weekly-review-rows-phone.png') });
+});
 
 test('compact meetup history keeps the count and chevron steady and groups older entries', async ({
   page,
@@ -845,7 +1019,10 @@ test('cache reuses library and history until a day change, expiry, or manual ref
     page.getByRole('button', { name: 'Synthetic Maya', exact: true }).click();
   const back = () => page.getByRole('button', { name: 'Back to People', exact: true }).click();
   await openPerson();
-  await page.locator('.recent-meetups > summary').click();
+  const historySummary = page
+    .getByRole('region', { name: 'Recent meetups' })
+    .locator('.recent-meetups > summary');
+  await historySummary.click();
   await expect(page.getByText('No meetup logged.', { exact: false })).toBeVisible();
   expect(reads).toEqual({ people: 1, history: 1, profile: 1 });
 
@@ -853,7 +1030,7 @@ test('cache reuses library and history until a day change, expiry, or manual ref
   await page.evaluate(() => window.dispatchEvent(new Event('focus')));
   await back();
   await openPerson();
-  await page.locator('.recent-meetups > summary').click();
+  await historySummary.click();
   await expect(page.getByText('No meetup logged.', { exact: false })).toBeVisible();
   expect(reads).toEqual({ people: 1, history: 1, profile: 1 });
 
@@ -862,8 +1039,8 @@ test('cache reuses library and history until a day change, expiry, or manual ref
   await expect.poll(() => reads.people).toBe(2);
   expect(reads.history).toBe(1);
   const refreshHistory = page.getByRole('button', { name: 'Refresh history', exact: true });
-  await expect(page.locator('.recent-meetups > summary')).toBeVisible();
-  if (!(await refreshHistory.isVisible())) await page.locator('.recent-meetups > summary').click();
+  await expect(historySummary).toBeVisible();
+  if (!(await refreshHistory.isVisible())) await historySummary.click();
   await refreshHistory.click();
   await expect.poll(() => reads.history).toBe(2);
   expect(reads.people).toBe(2);
@@ -901,8 +1078,9 @@ test('person names are checked against active and archived entries before a writ
   });
   await page.route('**/api/people/*/meetups', (route) => route.fulfill({ json: [] }));
   await page.route(`**/api/people/${owner}`, (route) => {
-    const { name } = route.request().postDataJSON() as { name: string };
-    writes.push(name);
+    const draft = route.request().postDataJSON() as { name: string; calendar_color?: string };
+    if ('calendar_color' in draft) return route.fulfill({ status: 422, json: {} });
+    writes.push(draft.name);
     return route.fulfill({ json: nudgePerson });
   });
   await page.goto('/');
@@ -932,9 +1110,81 @@ test('person names are checked against active and archived entries before a writ
   await expect(form.getByRole('alert')).toContainText('An archived person already has this name');
   expect(writes).toEqual(['synthetic maya']);
   await name.fill('Synthetic Maya');
+  const color = form.getByRole('combobox', { name: 'Calendar color' });
+  await color.click();
+  await form.getByRole('option', { name: 'Red', exact: true }).click();
+  await save.click();
+  await expect(form.getByRole('alert')).toHaveText('Check the form values and try again.');
+  await expect(color).toHaveText('Red');
+  await color.click();
+  await form.getByRole('option', { name: 'Default', exact: true }).click();
   await save.click();
   await expect(form).toBeHidden();
   expect(writes).toEqual(['synthetic maya', 'Synthetic Maya']);
+});
+
+test('mobile library tabs keep the same two-column layout when selection changes', async ({
+  page,
+}) => {
+  await mockAccount(page);
+  await page.route('**/api/people', (route) => route.fulfill({ json: [nudgePerson] }));
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.goto('/');
+  await signIn(page);
+  const nav = page.getByRole('navigation', { name: 'Your library' });
+  const layout = () =>
+    nav.evaluate((element) => {
+      const { x, y, width } = element.getBoundingClientRect();
+      return {
+        width,
+        buttons: Array.from(element.querySelectorAll('button'), (button) => {
+          const bounds = button.getBoundingClientRect();
+          return {
+            x: bounds.x - x,
+            y: bounds.y - y,
+            width: bounds.width,
+            height: bounds.height,
+          };
+        }),
+      };
+    });
+
+  for (const { width, textSize } of [
+    { width: 430, textSize: '100%' },
+    { width: 390, textSize: '100%' },
+    { width: 320, textSize: '200%' },
+  ]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.evaluate((size) => (document.documentElement.style.fontSize = size), textSize);
+    await nav.getByRole('button', { name: 'Catch up', exact: true }).click();
+    const initial = await layout();
+    const [first, second, third, fourth] = initial.buttons;
+    expect(initial.buttons).toHaveLength(4);
+    expect(first!.x).toBe(third!.x);
+    expect(second!.x).toBe(fourth!.x);
+    expect(first!.y).toBe(second!.y);
+    expect(third!.y).toBe(fourth!.y);
+    expect(third!.y).toBeGreaterThan(first!.y);
+    expect(first!.x).toBe(0);
+    expect(second!.x + second!.width).toBeCloseTo(initial.width);
+    for (const button of initial.buttons) {
+      expect(button.width).toBeCloseTo(first!.width);
+      expect(button.height).toBeGreaterThanOrEqual(44);
+    }
+    for (const name of ['People', 'Weekly review', 'Calendar']) {
+      const tab = nav.getByRole('button', { name, exact: true });
+      await tab.click();
+      await expect(tab).toHaveAttribute('aria-current', 'page');
+      expect(await layout()).toEqual(initial);
+      const button = (await tab.boundingBox())!;
+      const check = (await tab.locator('svg').boundingBox())!;
+      const label = (await tab.locator('span').boundingBox())!;
+      expect(check.x + check.width).toBeLessThan(label.x);
+      expect(check.y + check.height / 2).toBeCloseTo(label.y + label.height / 2, 0);
+      expect((check.x + label.x + label.width) / 2).toBeCloseTo(button.x + button.width / 2, 0);
+    }
+    await nav.screenshot({ path: test.info().outputPath(`library-tabs-${width}.png`) });
+  }
 });
 
 test('library navigation, person focus and back preserve mobile context', async ({ page }) => {
@@ -964,11 +1214,10 @@ test('library navigation, person focus and back preserve mobile context', async 
           .getByRole('button', { name: 'Catch up', exact: true })
           .evaluate((e) => getComputedStyle(e).backgroundColor),
       );
-      await page.getByLabel('Search people').fill('maya');
       await page.getByRole('button', { name: 'Synthetic Maya', exact: true }).click();
       const heading = page.getByRole('heading', { name: 'Synthetic Maya', exact: true });
       await expect(heading).toBeFocused();
-      await expect(page.getByLabel('Search people')).toHaveCount(0);
+      await expect(page.getByRole('list', { name: 'People', exact: true })).toHaveCount(0);
       const bounds = await heading.boundingBox();
       const navBounds = await nav.boundingBox();
       expect(bounds!.y).toBeGreaterThanOrEqual(navBounds!.y + navBounds!.height);
@@ -982,7 +1231,7 @@ test('library navigation, person focus and back preserve mobile context', async 
         fullPage: false,
       });
       await page.getByRole('button', { name: 'Back to People', exact: true }).click();
-      await expect(page.getByLabel('Search people')).toHaveValue('maya');
+      await expect(page.getByRole('list', { name: 'People', exact: true })).toBeVisible();
       await expect(page.getByRole('button', { name: 'Synthetic Maya', exact: true })).toBeFocused();
       await nav.getByRole('button', { name: 'Weekly review', exact: true }).click();
       await expect(nav.getByRole('button', { name: 'Weekly review', exact: true })).toHaveAttribute(
@@ -1039,7 +1288,7 @@ test('nudge toasts wait for success, report failures inline and pause dismissal 
   await page.setViewportSize({ width: 390, height: 900 });
   await page.goto('/');
   await signIn(page);
-  await page.getByRole('button', { name: 'More about Synthetic Maya', exact: true }).click();
+  await page.getByRole('button', { name: 'Synthetic Maya', exact: true }).click();
   const nudges = page.getByRole('region', { name: 'Nudge preferences' });
   const nudgeSettings = nudges.locator('.nudge-settings > summary');
   await expect(nudges.getByText('Catch-up date: 2020-03-14')).toBeHidden();
@@ -1111,13 +1360,19 @@ test('settings drawer stays out of the library and preserves context with keyboa
   page,
 }) => {
   test.setTimeout(90_000);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await mockAccount(page);
   await page.route('**/api/people', (route) => route.fulfill({ json: [nudgePerson] }));
   await page.route('**/api/people/*/meetups', (route) => route.fulfill({ json: [] }));
   await page.goto('/');
+  const header = page.getByRole('banner');
+  const menu = header.getByRole('button', { name: 'Menu', exact: true });
+  await expect(menu).toHaveCount(0);
   await signIn(page);
+  await expect(
+    page.getByRole('main').getByRole('button', { name: 'Menu', exact: true }),
+  ).toHaveCount(0);
   await page.getByRole('button', { name: 'People', exact: true }).click();
-  await page.getByLabel('Search people').fill('maya');
   await page.getByRole('button', { name: 'Synthetic Maya', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Your preferences', exact: true })).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Account', exact: true })).toHaveCount(0);
@@ -1140,7 +1395,13 @@ test('settings drawer stays out of the library and preserves context with keyboa
       await expect(overlay).toBeHidden();
       await page.keyboard.press('Escape');
       await expect(drawer).toHaveCount(0);
-      await expect(page.getByRole('button', { name: 'Menu', exact: true })).toBeFocused();
+      await expect(menu).toBeFocused();
+      const brand = (await header.getByRole('link', { name: 'I Love People' }).boundingBox())!;
+      const trigger = (await menu.boundingBox())!;
+      expect(brand.x + brand.width).toBeLessThan(trigger.x);
+      expect(brand.y + brand.height / 2).toBeCloseTo(trigger.y + trigger.height / 2, 0);
+      if (width === 390)
+        await header.screenshot({ path: test.info().outputPath(`header-menu-${appearance}.png`) });
       await expect(page.getByRole('region', { name: 'Profile for Synthetic Maya' })).toBeVisible();
     }
   }
@@ -1168,12 +1429,14 @@ test('settings drawer stays out of the library and preserves context with keyboa
     if (await drawer.isVisible()) await page.mouse.click(5, 450);
     await expect(drawer).toBeHidden({ timeout: 1000 });
   }).toPass({ timeout: 10_000 });
-  await expect(page.getByRole('button', { name: 'Menu', exact: true })).toBeFocused();
+  await expect(menu).toBeFocused();
+  expect(await header.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
+  await header.screenshot({ path: test.info().outputPath('header-menu-large-text.png') });
   await page.evaluate(() => {
     document.documentElement.style.fontSize = '';
   });
   await page.getByRole('button', { name: 'Back to People', exact: true }).click();
-  await expect(page.getByLabel('Search people')).toHaveValue('maya');
+  await expect(page.getByRole('list', { name: 'People', exact: true })).toBeVisible();
   await openAccountMenu(page);
   await page.getByRole('button', { name: 'Sign out', exact: true }).click();
   await page.keyboard.press('Escape');
@@ -1296,4 +1559,187 @@ test('notification preferences require opt-in and sign-out turns off this device
   await drawer.getByRole('button', { name: 'Confirm sign out' }).click();
   await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeVisible();
   expect(calls).toEqual(['device', 'device', 'device', 'unsubscribe']);
+});
+
+test('Phase 10 group logging, private context and calendar confirmation', async ({ page }) => {
+  await mockAccount(page);
+  await page.clock.setFixedTime(new Date('2026-12-18T12:00:00Z'));
+  const people = ['Maya', 'Jo', 'Alex'].map((name, index) => ({
+    id: `phase10-${index}`,
+    name,
+    revision: 1,
+    archived: false,
+    last_seen: null as string | null,
+    priority: null,
+    cadence_count: null,
+    cadence_unit: null,
+    timing: 'unknown',
+    suppression: null,
+    reason: 'No meetup logged',
+    calendar_color: index === 0 ? (null as string | null) : index === 1 ? 'teal' : 'orange',
+    next_scheduled_on: index === 0 ? ('2026-12-17' as string | null) : '2026-12-20',
+  }));
+  const history: Record<string, unknown[]> = Object.fromEntries(people.map((p) => [p.id, []]));
+  let context = {
+    revision: 1,
+    personal_note: '',
+    conversation_topics: [] as { id: string; text: string; discussed: boolean }[],
+  };
+  let groupRequests = 0;
+  let contextReads = 0;
+  await page.route('**/api/people', (route) => route.fulfill({ json: people }));
+  await page.route('**/api/people/phase10-0', (route) => {
+    const person = people[0]!;
+    const update = route.request().postDataJSON();
+    expect(update.revision).toBe(person.revision);
+    person.calendar_color = update.calendar_color;
+    person.revision++;
+    return route.fulfill({ json: person });
+  });
+  await page.route('**/api/people/*/meetups', (route) => {
+    const person = route.request().url().split('/').at(-2)!;
+    return route.fulfill({ json: history[person] });
+  });
+  await page.route('**/api/meetups/group', (route) => {
+    groupRequests++;
+    const body = route.request().postDataJSON() as {
+      person_ids: string[];
+      completed_on: string;
+      note: string;
+      planned_on?: string;
+      expected_revision?: number;
+    };
+    for (const id of body.person_ids) {
+      const person = people.find((p) => p.id === id)!;
+      if (body.planned_on) {
+        expect(body.expected_revision).toBe(person.revision);
+        expect(body.planned_on).toBe(person.next_scheduled_on);
+        person.next_scheduled_on = null;
+      }
+      person.revision++;
+      person.last_seen = body.completed_on;
+      history[id]!.push({
+        id: `m-${groupRequests}-${id}`,
+        person_id: id,
+        revision: 1,
+        completed_on: body.completed_on,
+        note: body.note,
+      });
+    }
+    return route.fulfill({ json: { count: body.person_ids.length } });
+  });
+  await page.route('**/api/people/phase10-0/context', (route) => {
+    if (route.request().method() === 'PUT') {
+      const body = route.request().postDataJSON() as typeof context;
+      expect(body.revision).toBe(people[0]!.revision);
+      people[0]!.revision++;
+      context = { ...body, revision: people[0]!.revision };
+    } else {
+      contextReads++;
+      context.revision = people[0]!.revision;
+    }
+    return route.fulfill({ json: context });
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await signIn(page);
+  await page.getByRole('button', { name: 'People', exact: true }).click();
+  await page.getByRole('button', { name: 'Log group meetup' }).click();
+  const group = page.getByRole('dialog', { name: 'Log group meetup' });
+  await group.getByLabel('Maya', { exact: true }).check();
+  await group.getByLabel('Jo', { exact: true }).check();
+  await group.getByLabel('Note (optional)').fill('Synthetic dinner');
+  await group.getByRole('button', { name: 'Save meetup' }).click();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Meetup logged for 2 people.' }),
+  ).toBeVisible();
+  expect(groupRequests).toBe(1);
+  expect(history['phase10-0']).toHaveLength(1);
+  expect(history['phase10-1']).toHaveLength(1);
+  await page.getByRole('button', { name: 'Maya', exact: true }).click();
+  await page.getByRole('button', { name: 'Edit person', exact: true }).click();
+  const editor = page.getByRole('dialog', { name: 'Edit person' });
+  const color = editor.getByRole('combobox', { name: 'Calendar color' });
+  await expect(color).toHaveText('Default');
+  await color.press('ArrowDown');
+  const colors = editor.getByRole('listbox', { name: 'Calendar color' });
+  await expect(colors.getByRole('option', { name: 'Default' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  await expect(colors.locator('.calendar-dot')).toHaveCount(7);
+  const teal = colors.getByRole('option', { name: 'Teal' });
+  await expect(teal.locator('.calendar-dot')).toHaveCSS('background-color', 'rgb(0, 116, 108)');
+  await color.press('End');
+  await color.press('Enter');
+  await expect(color).toHaveText('Purple');
+  await expect(colors).toBeHidden();
+  await color.click();
+  await teal.click();
+  await expect(color).toHaveText('Teal');
+  await expect(colors).toBeHidden();
+  await color.click();
+  await colors.screenshot({ path: test.info().outputPath('calendar-color-options-phone.png') });
+  await color.press('ArrowUp');
+  await color.press('Escape');
+  await expect(colors).toBeHidden();
+  await expect(color).toBeFocused();
+  await expect(color).toHaveText('Teal');
+  await color.press('ArrowDown');
+  await color.press('End');
+  await color.press('Enter');
+  await editor.getByRole('button', { name: 'Save person', exact: true }).click();
+  await expect(editor).toBeHidden();
+  expect(people[0]!.calendar_color).toBe('purple');
+  expect(contextReads).toBe(0);
+  await page.getByText('Personal notes', { exact: true }).click();
+  await page.getByRole('button', { name: 'Edit notes' }).click();
+  const notes = page.getByRole('dialog', { name: 'Edit personal notes' });
+  await notes.getByLabel('Personal notes').fill('Enjoys hiking');
+  await notes.getByRole('button', { name: 'Save notes' }).click();
+  await expect(page.getByText('Enjoys hiking', { exact: true })).toBeVisible();
+  await page.getByText('Conversation topics', { exact: true }).click();
+  await page.getByRole('button', { name: 'Manage topics' }).click();
+  const topics = page.getByRole('dialog', { name: 'Edit conversation topics' });
+  await topics.getByRole('button', { name: 'Add topic' }).click();
+  await topics.getByLabel('Topic 1').fill('Ask about the hike');
+  await topics.getByRole('button', { name: 'Save topics' }).click();
+  await expect(page.getByText('Ask about the hike', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Calendar', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'December 2026' })).toBeVisible();
+  const overdue = page.getByRole('region', { name: 'Past unresolved plans' });
+  await expect(
+    overdue.getByRole('button', { name: 'Maya', exact: true }).locator('[data-color]'),
+  ).toHaveAttribute('data-color', 'purple');
+  await overdue.getByRole('button', { name: 'Confirm meetup' }).click();
+  const confirm = page.getByRole('dialog', { name: 'Confirm meetup with Maya' });
+  await expect(confirm.getByLabel('Meetup date')).toHaveValue('2026-12-17');
+  await confirm.getByRole('button', { name: 'Save meetup' }).click();
+  await expect(overdue).toHaveCount(0);
+  expect(groupRequests).toBe(2);
+  const upcoming = page.getByRole('region', { name: 'Upcoming plans' });
+  await expect(upcoming.getByRole('button', { name: 'Jo', exact: true })).toBeVisible();
+  const plans = upcoming.getByRole('article');
+  await expect(plans).toHaveCount(2);
+  const firstPlan = (await plans.nth(0).boundingBox())!;
+  const secondPlan = (await plans.nth(1).boundingBox())!;
+  expect(firstPlan.height).toBeLessThan(160);
+  expect(secondPlan.y).toBeCloseTo(firstPlan.y + firstPlan.height, 0);
+  const day = page.getByRole('button', { name: 'Sunday, December 20, 2026, 2 scheduled' });
+  await expect(day.locator('.calendar-dot')).toHaveCount(2);
+  await expect(day.locator('[data-color="teal"]')).toHaveCSS(
+    'background-color',
+    'rgb(0, 116, 108)',
+  );
+  await upcoming.getByRole('button', { name: 'Change date for meetup with Jo' }).click();
+  const change = page.getByRole('dialog', { name: 'Schedule meetup with Jo' });
+  await expect(change.getByLabel('Next scheduled meetup')).toHaveValue('2026-12-20');
+  await page.keyboard.press('Escape');
+  await expect(upcoming.getByRole('button', { name: /export/i })).toHaveCount(0);
+  await page.screenshot({ path: test.info().outputPath('phase10-calendar-phone.png') });
+  await page.setViewportSize({ width: 320, height: 760 });
+  await page.evaluate(() => (document.documentElement.style.fontSize = '200%'));
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+    .toBe(true);
 });

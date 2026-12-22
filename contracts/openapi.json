@@ -130,6 +130,33 @@
             ],
             "title": "Cadence Unit"
           },
+          "calendar_color": {
+            "anyOf": [
+              {
+                "enum": [
+                  "red",
+                  "orange",
+                  "green",
+                  "teal",
+                  "blue",
+                  "purple"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Calendar Color"
+          },
+          "conversation_topics": {
+            "items": {
+              "$ref": "#/components/schemas/ConversationTopic"
+            },
+            "maxItems": 100,
+            "title": "Conversation Topics",
+            "type": "array"
+          },
           "dismissed_on": {
             "anyOf": [
               {
@@ -169,6 +196,12 @@
             "title": "Paused",
             "type": "boolean"
           },
+          "personal_note": {
+            "default": "",
+            "maxLength": 4000,
+            "title": "Personal Note",
+            "type": "string"
+          },
           "priority": {
             "anyOf": [
               {
@@ -207,6 +240,33 @@
           "dismissed_on"
         ],
         "title": "BackupPerson",
+        "type": "object"
+      },
+      "ConversationTopic": {
+        "additionalProperties": false,
+        "properties": {
+          "discussed": {
+            "default": false,
+            "title": "Discussed",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "text": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "text"
+        ],
+        "title": "ConversationTopic",
         "type": "object"
       },
       "DeleteRequest": {
@@ -323,6 +383,83 @@
           "auth"
         ],
         "title": "Enrollment",
+        "type": "object"
+      },
+      "GroupMeetupCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "completed_on": {
+            "format": "date",
+            "title": "Completed On",
+            "type": "string"
+          },
+          "expected_revision": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Revision"
+          },
+          "note": {
+            "default": "",
+            "maxLength": 2000,
+            "title": "Note",
+            "type": "string"
+          },
+          "person_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Person Ids",
+            "type": "array"
+          },
+          "planned_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Planned On"
+          },
+          "request_id": {
+            "format": "uuid",
+            "title": "Request Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "completed_on",
+          "request_id",
+          "person_ids"
+        ],
+        "title": "GroupMeetupCreate",
+        "type": "object"
+      },
+      "GroupMeetupResult": {
+        "properties": {
+          "count": {
+            "maximum": 50.0,
+            "minimum": 1.0,
+            "title": "Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "count"
+        ],
+        "title": "GroupMeetupResult",
         "type": "object"
       },
       "HTTPValidationError": {
@@ -566,6 +703,25 @@
             ],
             "title": "Cadence Unit"
           },
+          "calendar_color": {
+            "anyOf": [
+              {
+                "enum": [
+                  "red",
+                  "orange",
+                  "green",
+                  "teal",
+                  "blue",
+                  "purple"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Calendar Color"
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
@@ -730,6 +886,35 @@
         "title": "Person",
         "type": "object"
       },
+      "PersonContext": {
+        "additionalProperties": false,
+        "properties": {
+          "conversation_topics": {
+            "items": {
+              "$ref": "#/components/schemas/ConversationTopic"
+            },
+            "maxItems": 100,
+            "title": "Conversation Topics",
+            "type": "array"
+          },
+          "personal_note": {
+            "default": "",
+            "maxLength": 4000,
+            "title": "Personal Note",
+            "type": "string"
+          },
+          "revision": {
+            "minimum": 1.0,
+            "title": "Revision",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "revision"
+        ],
+        "title": "PersonContext",
+        "type": "object"
+      },
       "PersonEdit": {
         "additionalProperties": false,
         "properties": {
@@ -766,6 +951,25 @@
               }
             ],
             "title": "Cadence Unit"
+          },
+          "calendar_color": {
+            "anyOf": [
+              {
+                "enum": [
+                  "red",
+                  "orange",
+                  "green",
+                  "teal",
+                  "blue",
+                  "purple"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Calendar Color"
           },
           "name": {
             "maxLength": 120,
@@ -851,6 +1055,25 @@
               }
             ],
             "title": "Cadence Unit"
+          },
+          "calendar_color": {
+            "anyOf": [
+              {
+                "enum": [
+                  "red",
+                  "orange",
+                  "green",
+                  "teal",
+                  "blue",
+                  "purple"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Calendar Color"
           },
           "name": {
             "maxLength": 120,
@@ -1132,6 +1355,52 @@
         "summary": "Health",
         "tags": [
           "health"
+        ]
+      }
+    },
+    "/api/meetups/group": {
+      "post": {
+        "operationId": "group_meetup_api_meetups_group_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GroupMeetupCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupMeetupResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Group Meetup",
+        "tags": [
+          "people"
         ]
       }
     },
@@ -1432,6 +1701,110 @@
           }
         ],
         "summary": "Edit Person",
+        "tags": [
+          "people"
+        ]
+      }
+    },
+    "/api/people/{person}/context": {
+      "get": {
+        "operationId": "person_context_api_people__person__context_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "person",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Person",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonContext"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Person Context",
+        "tags": [
+          "people"
+        ]
+      },
+      "put": {
+        "operationId": "save_context_api_people__person__context_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "person",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Person",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PersonContext"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonContext"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Save Context",
         "tags": [
           "people"
         ]

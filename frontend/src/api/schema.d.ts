@@ -38,6 +38,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/meetups/group": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Group Meetup */
+        post: operations["group_meetup_api_meetups_group_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/meetups/{meetup}": {
         parameters: {
             query?: never;
@@ -87,6 +104,24 @@ export interface paths {
         post?: never;
         /** Delete Person */
         delete: operations["delete_person_api_people__person__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/people/{person}/context": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Person Context */
+        get: operations["person_context_api_people__person__context_get"];
+        /** Save Context */
+        put: operations["save_context_api_people__person__context_put"];
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -380,6 +415,10 @@ export interface components {
             cadence_count?: number | null;
             /** Cadence Unit */
             cadence_unit?: ("days" | "weeks" | "months") | null;
+            /** Calendar Color */
+            calendar_color?: ("red" | "orange" | "green" | "teal" | "blue" | "purple") | null;
+            /** Conversation Topics */
+            conversation_topics?: components["schemas"]["ConversationTopic"][];
             /** Dismissed On */
             dismissed_on: string | null;
             /**
@@ -393,10 +432,30 @@ export interface components {
             next_scheduled_on?: string | null;
             /** Paused */
             paused: boolean;
+            /**
+             * Personal Note
+             * @default
+             */
+            personal_note: string;
             /** Priority */
             priority?: ("closest" | "close" | "occasional" | "distant") | null;
             /** Snoozed Until */
             snoozed_until: string | null;
+        };
+        /** ConversationTopic */
+        ConversationTopic: {
+            /**
+             * Discussed
+             * @default false
+             */
+            discussed: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Text */
+            text: string;
         };
         /** DeleteRequest */
         DeleteRequest: {
@@ -445,6 +504,35 @@ export interface components {
              * @default false
              */
             show_name: boolean;
+        };
+        /** GroupMeetupCreate */
+        GroupMeetupCreate: {
+            /**
+             * Completed On
+             * Format: date
+             */
+            completed_on: string;
+            /** Expected Revision */
+            expected_revision?: number | null;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /** Person Ids */
+            person_ids: string[];
+            /** Planned On */
+            planned_on?: string | null;
+            /**
+             * Request Id
+             * Format: uuid
+             */
+            request_id: string;
+        };
+        /** GroupMeetupResult */
+        GroupMeetupResult: {
+            /** Count */
+            count: number;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -585,6 +673,8 @@ export interface components {
             cadence_count?: number | null;
             /** Cadence Unit */
             cadence_unit?: ("days" | "weeks" | "months") | null;
+            /** Calendar Color */
+            calendar_color?: ("red" | "orange" | "green" | "teal" | "blue" | "purple") | null;
             /**
              * Created At
              * Format: date-time
@@ -637,6 +727,18 @@ export interface components {
              */
             updated_at: string;
         };
+        /** PersonContext */
+        PersonContext: {
+            /** Conversation Topics */
+            conversation_topics?: components["schemas"]["ConversationTopic"][];
+            /**
+             * Personal Note
+             * @default
+             */
+            personal_note: string;
+            /** Revision */
+            revision: number;
+        };
         /** PersonEdit */
         PersonEdit: {
             /**
@@ -648,6 +750,8 @@ export interface components {
             cadence_count?: number | null;
             /** Cadence Unit */
             cadence_unit?: ("days" | "weeks" | "months") | null;
+            /** Calendar Color */
+            calendar_color?: ("red" | "orange" | "green" | "teal" | "blue" | "purple") | null;
             /** Name */
             name: string;
             /** Next Scheduled On */
@@ -668,6 +772,8 @@ export interface components {
             cadence_count?: number | null;
             /** Cadence Unit */
             cadence_unit?: ("days" | "weeks" | "months") | null;
+            /** Calendar Color */
+            calendar_color?: ("red" | "orange" | "green" | "teal" | "blue" | "purple") | null;
             /** Name */
             name: string;
             /** Next Scheduled On */
@@ -799,6 +905,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HealthResponse"];
+                };
+            };
+        };
+    };
+    group_meetup_api_meetups_group_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GroupMeetupCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupMeetupResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -979,6 +1118,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    person_context_api_people__person__context_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                person: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonContext"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_context_api_people__person__context_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                person: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PersonContext"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonContext"];
                 };
             };
             /** @description Validation Error */

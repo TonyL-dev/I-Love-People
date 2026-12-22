@@ -1,5 +1,31 @@
 # Workflow and skills notes
 
+The Phase 10 phone navigation follow-up uses the existing design standards, sticky navigation, and local Playwright account fixtures to verify tab placement and selection.
+
+The header Menu follow-up uses the existing drawer browser regression to verify placement, keyboard focus, and behavior across viewport sizes.
+
+The Catch up spacing follow-up uses Computer Use to inspect Apple's New Event screenshot and Playwright to measure the heading inset and gap in local Chrome.
+
+The Phase 10 calendar color follow-up uses Supabase Data API guidance, the project's Alembic workflow, and the existing synthetic privacy and backup drills. [Supabase Data API guidance](https://supabase.com/docs/guides/api/securing-your-api)
+
+The picker dots follow-up uses the existing color tokens and Phase 10 Chrome flow to verify the options, keyboard selection and save behavior.
+
+The required-field follow-up uses the shared form patterns, semantic color tokens, and existing Chrome form regressions.
+
+The compact People rows use the shared list surface and Chrome checks for row geometry, text reflow and focus return.
+
+The archive switch follow-up extends the People browser regression to check placement, visibility, keyboard operation and profile focus return.
+
+The grouped Catch up layout uses the existing browser checks for reminder-group spacing, phone and enlarged text reflow, and profile and meetup actions.
+
+The compact Weekly review and Calendar layouts extend the existing review and agenda browser checks for grouped spacing, profile focus and plan confirmation.
+
+Phase 10 access retry, December 18, 2026. Used the repository's pinned local toolchain, synthetic Supabase drills and Chrome browser checks after Docker and loopback access were restored. [Implementation status](IMPLEMENTATION_STATUS.md#phase-10-implementation---december-18-2026) records the observed results.
+
+Phase 10 implementation, December 18, 2026: consulted Supabase skill, changelog and Data API grant/RLS guidance; retained Alembic, repository/service/router, generated contracts and React Hook Form. Local Docker and browser loopback access were denied. Added synthetic regression coverage without accessing hosted or personal data. See [implementation status](IMPLEMENTATION_STATUS.md#phase-10-implementation---december-18-2026).
+
+Phase 10 planning, December 18, 2026: reviewed the active roadmap, status, product and design guidance, and people/backup boundaries. Specification-only work; no provider or specialist implementation workflow was needed. Apply the existing React, Supabase, privacy, contract, and device verification workflow when implementation is requested.
+
 Phase 9 used the Supabase skill for the disposable local Auth account, the verification skill for the signed-in browser journey, and the React best-practices skill for the form, profile and Catch up action review. See [local review evidence](IMPLEMENTATION_STATUS.md#phase-9-mobile-meetup-actions--december-10-2026).
 
 Updated November 22, 2026. Imported notes are retained in reference/SKILLS.md.
@@ -174,4 +200,12 @@ The history and nudge disclosures use the React review checklist for independent
 
 The compact layout reuses disclosure styles for Nudge settings and Recent meetups. The focused browser checks cover action order and collapsed reminder details.
 
+The Phase 8 rollout used Vercel deployment and environment guidance for the isolated protected build, and Supabase verification for Alembic and caller isolation. A synthetic Chrome subscription verified two real browser notifications and was turned off before the iPhone trial.
+
 Use the [frontend playbook](../frontend-playbook/README.md) to carry these patterns into another React project.
+
+The iPhone push investigation used Apple's Web Push response documentation and protected Vercel runtime logs. The synthetic Preview retry checks the existing phone subscription after clearing its failed receipts only.
+
+The contact fix used a branch-scoped Vercel setting and the verified Preview deployment. A targeted retry confirmed Apple acceptance on the original subscription.
+
+Phase 8 rollout uses protected branch CI, the existing Production migration workflow, and a protected staging deployment with the Production Auth origin. Preview cleanup verifies scheduler, subscription and access revocation separately.

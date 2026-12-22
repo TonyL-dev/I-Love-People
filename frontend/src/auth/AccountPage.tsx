@@ -1,11 +1,13 @@
 import { PeoplePage } from '../people/PeoplePage';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { createPortal } from 'react-dom';
 import { Eye, EyeOff, Menu } from 'lucide-react';
 import { QueryClientProvider, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Controller, useForm } from 'react-hook-form';
-import { deviceKey, meetupKey, peopleKey, profileKey } from '../api/accountCache';
+import { contextKey, deviceKey, meetupKey, peopleKey, profileKey } from '../api/accountCache';
 import { Link } from '../navigation';
 import { Button } from '../ui/Button';
+import { RequiredLabel } from '../ui/RequiredLabel';
 import { Dialog } from '../ui/Dialog';
 import { Notice } from '../ui/Notice';
 import { Toast } from '../ui/Toast';
@@ -117,8 +119,7 @@ function CredentialsForm({
             void handleSubmit(submit)(event);
           }}
         >
-          <label htmlFor="email">
-            Email
+          <RequiredLabel htmlFor="email" text="Email">
             <input
               id="email"
               type="email"
@@ -127,9 +128,9 @@ function CredentialsForm({
               disabled={busy}
               {...register('email')}
             />
-          </label>
+          </RequiredLabel>
           <div className="stack stack--small">
-            <label htmlFor="password">Password</label>
+            <RequiredLabel htmlFor="password" text="Password" />
             <div className="password-field">
               <input
                 id="password"
@@ -297,8 +298,7 @@ function RecoveryRequest({ client }: { client: AccountClient | null }) {
           void submit(event);
         }}
       >
-        <label htmlFor="recovery-email">
-          Email
+        <RequiredLabel htmlFor="recovery-email" text="Email">
           <input
             id="recovery-email"
             type="email"
@@ -306,7 +306,7 @@ function RecoveryRequest({ client }: { client: AccountClient | null }) {
             required
             {...register('email')}
           />
-        </label>
+        </RequiredLabel>
         {error && (
           <p className="error-text" role="alert">
             {error}
@@ -387,8 +387,7 @@ function ResetPassword({ client, session }: { client: AccountClient; session: Se
           void submit(event);
         }}
       >
-        <label htmlFor="new-password">
-          New password
+        <RequiredLabel htmlFor="new-password" text="New password">
           <input
             id="new-password"
             type="password"
@@ -400,9 +399,8 @@ function ResetPassword({ client, session }: { client: AccountClient; session: Se
             aria-describedby="password-rules"
             {...register('password')}
           />
-        </label>
-        <label htmlFor="confirm-password">
-          Confirm password
+        </RequiredLabel>
+        <RequiredLabel htmlFor="confirm-password" text="Confirm password">
           <input
             id="confirm-password"
             type="password"
@@ -413,7 +411,7 @@ function ResetPassword({ client, session }: { client: AccountClient; session: Se
             maxLength={128}
             {...register('confirm')}
           />
-        </label>
+        </RequiredLabel>
         {error && (
           <p role="alert" className="error-text">
             {error}
@@ -433,11 +431,13 @@ function ResetPassword({ client, session }: { client: AccountClient; session: Se
 function PrivateAccount({
   client,
   session,
+  brandHeader,
   appearance,
   setAppearance,
 }: {
   client: AccountClient;
   session: Session;
+  brandHeader: HTMLElement | null;
   appearance: Appearance;
   setAppearance: (value: Appearance) => void;
 }) {
@@ -532,17 +532,20 @@ function PrivateAccount({
   const feedback = toast && <Toast key={toast.id} message={toast.message} dismiss={dismissToast} />;
   return (
     <section className="private-account stack stack--large">
-      <div className="account-heading">
-        <h1>Your private space.</h1>
-        <Button
-          onClick={() => setMenuOpen(true)}
-          aria-haspopup="dialog"
-          aria-expanded={menuOpen}
-          aria-controls="account-menu"
-        >
-          <Menu aria-hidden="true" size={20} /> Menu
-        </Button>
-      </div>
+      <h1>Your private space.</h1>
+      {brandHeader &&
+        createPortal(
+          <Button
+            className="account-menu-trigger"
+            onClick={() => setMenuOpen(true)}
+            aria-haspopup="dialog"
+            aria-expanded={menuOpen}
+            aria-controls="account-menu"
+          >
+            <Menu aria-hidden="true" size={20} /> Menu
+          </Button>,
+          brandHeader,
+        )}
       {profile && (
         <PeoplePage
           key={dataVersion}
@@ -613,6 +616,7 @@ function PrivateAccount({
                 onChanged={() => {
                   cache.removeQueries({ queryKey: peopleKey });
                   cache.removeQueries({ queryKey: meetupKey });
+                  cache.removeQueries({ queryKey: contextKey });
                   cache.removeQueries({ queryKey: deviceKey });
                   reset({ timezone: profile.timezone });
                   setDataVersion((value) => value + 1);
@@ -673,12 +677,14 @@ function PrivateAccount({
 
 export function AccountPage({
   path,
+  brandHeader,
   appearance,
   setAppearance,
   confirmation,
   discardConfirmation,
 }: {
   path: string;
+  brandHeader: HTMLElement | null;
   appearance: Appearance;
   setAppearance: (value: Appearance) => void;
   confirmation: { token: string | null; attempt: number };
@@ -737,6 +743,7 @@ export function AccountPage({
         <PrivateAccount
           client={client}
           session={state.session}
+          brandHeader={brandHeader}
           appearance={appearance}
           setAppearance={setAppearance}
         />

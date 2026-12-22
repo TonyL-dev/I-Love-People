@@ -31,10 +31,13 @@ export async function journal<T>(
     throw error;
   }
 }
-export function failureMessage(error: unknown) {
+export function failureMessage(
+  error: unknown,
+  invalidMessage = 'Check the form values and try again.',
+) {
   return error instanceof AccountError && error.status === 409
     ? 'This record changed in another tab. Close this form and refresh before editing again.'
     : error instanceof AccountError && error.status === 422
-      ? 'Check the date and form values. Completed meetups cannot be in the future.'
+      ? invalidMessage
       : 'The request could not be confirmed. Your form is kept here; check your connection and try again.';
 }

@@ -142,7 +142,11 @@ Use one editable timezone combobox. Opening it or clearing the input shows all s
 - **Next scheduled meetup.** Hold cadence reminders through the planned date in the account timezone. Changing the date moves the hold. Clearing the date or passing it resumes cadence eligibility. Plans and completed meetup history are separate.
 - **Per-person notifications.** Send a separate push notification for each eligible person. Preserve quiet hours and the existing name privacy setting. Verify two distinct notifications and a repeat scheduler run on the protected Preview. Review the compact profile and timezone combobox in iPhone Safari with enlarged text and VoiceOver.
 
-The local implementation adds Alembic `0010_person_reminders`. [Implementation status](IMPLEMENTATION_STATUS.md#phase-8-form-organization--november-26-2026) records verification and release gates.
+Phase 8 adds Alembic `0010_person_reminders`. The [protected Preview evidence](IMPLEMENTATION_STATUS.md#protected-phase-8-preview--november-27-2026) records hosted verification and the owner's device review.
+
+Apple accepted both Preview reminders after the VAPID contact change, and the owner confirmed both appeared on the iPhone.
+
+Phase 8 is live in protected Production. The owner confirmed the Preview device checks and signed-in staging verification. The approved migration and stable-site checks passed. The first Production per-person reminder remains to be observed.
 
 ## Phase 9 — Mobile meetup actions
 
@@ -152,6 +156,51 @@ The local implementation adds Alembic `0010_person_reminders`. [Implementation s
 - Put **Snooze nudge** on its own line below the date field.
 
 Verify these changes against a synthetic local account, including that editing a person preserves their plan, scheduling preserves completed history, and snoozing still takes effect. Check the date controls and wrapping in iPhone Safari before release. See [implementation status](IMPLEMENTATION_STATUS.md#phase-9-mobile-meetup-actions--december-10-2026).
+
+Phase 9 is live on protected Production. See [rollout evidence](IMPLEMENTATION_STATUS.md#phase-9-production-staging) for the staged signed-in checks and stable-site verification.
+
+## Phase 10 - Group meetups, personal context, and upcoming calendar
+
+Selected December 18, 2026. This phase adds three features to the private app while preserving existing cadence and planned-date reminder rules. Keep the $0/month target. The loopback Supabase migration and synthetic two-user drill passed. See [implementation status](IMPLEMENTATION_STATUS.md#phase-10-implementation---december-18-2026) for local evidence and remaining release gates.
+
+### Multi-person meetup logging
+
+- Keep the existing quick single-person **Log meetup** flow. Allow selecting additional active people there, and offer a group logging action from the people list. Use a searchable multi-select with clear selected names and count.
+- Enter one completed date and optional shared note. Default to today in the account timezone; support backdating and reject future completed dates.
+- Save atomically, with one normal history entry per selected person. Recalculate each person's last-seen date, cadence and nudge state using existing rules. After saving, entries remain independently editable and deletable; synchronized group editing is out of scope.
+- Reject duplicate, inaccessible and archived participant IDs. Bound the batch size and use durable idempotency so retries cannot duplicate entries or create partial history. Preserve drafts on failure and show one confirmed-success toast.
+
+### Personal notes and conversation topics
+
+- Add a collapsed **Personal notes** section on the person profile for editable private plain-text context, such as interests, preferences and life updates. Keep it separate from dated meetup notes.
+- Add a **Conversation topics** section with a list of things to ask about next time. Add, edit, mark as discussed and delete topics; discussed topics can be viewed on demand. Completing a topic does not log a meetup or schedule a reminder.
+- Keep both sections optional. Provide explicit saves, bounded text, revision conflicts, unsaved-draft protection and accessible controls. Exclude content from push payloads, logs and public assets.
+
+### Upcoming meetup calendar
+
+- Add a **Calendar** destination with a navigable month view and chronological agenda showing scheduled meetups for active people. Use the existing `next_scheduled_on` date, support multiple people on one date, use the saved account timezone and offer a return-to-today action. Prioritize the readable agenda on phones and at enlarged text sizes.
+- Let users choose or clear a person's calendar color in Add person or Edit person. Show dots beside the color names in the picker. Draw one dot per planned meetup in the month grid and show the matching dot beside the name in the agenda. Profiles with the default color keep a neutral dot. Preserve the choice in portable backups.
+- Arrange the four library tabs in a two-by-two grid on phones. Each button fills one equal column and stays in place when the current section changes.
+- Put the signed-in Menu button at the right side of the brand bar and return focus there when the settings drawer closes.
+- Show a red asterisk beside required form labels, including fields that become required when an option is selected.
+- Align Catch up and Weekly review group headings with the text inside their cards and keep each heading close to its first card.
+- Group Catch up people into shared surfaces with row dividers. Keep the name tappable and the Log meetup and Schedule actions visible.
+- Use compact divided rows in Weekly review and the Calendar agenda. Keep review reasons and priorities visible, and keep each Calendar plan's date and actions beside its profile link.
+- Give the People tab a compact list with the name and last meetup in one tappable row that opens the profile.
+- Show every active person by default. Put **Show archived people** below the active list and display archived people as muted rows that still open their profiles.
+- Open a profile or the existing scheduling form from a calendar entry. Schedule, reschedule or clear a plan without changing completed history.
+- Show elapsed unresolved plans separately. Offer to confirm a meetup, reschedule or clear the plan. Confirmation opens a prefilled completed-meetup form; saving creates history and atomically clears only the matching plan. Never automatically log a meetup or extend reminder suppression after its date.
+
+### Acceptance
+
+| Area | Required evidence |
+| --- | --- |
+| Group logging | Multiple participants each receive exactly one history entry; retry, invalid/foreign participant, concurrent edits, backdating and failure tests verify atomicity and idempotency. Each person's reminder state follows existing rules. Single-person logging still works. |
+| Private context | Notes and topics persist across sessions; add/edit/discuss/delete, conflicts, unsaved drafts, long text, account changes and archive/delete behavior work. Signed-out and cross-account API/Data API reads and writes are denied. |
+| Calendar | Today, month boundaries, leap dates, multiple same-day plans, empty months, archived people, timezone rollover, plan edits and cache refresh work. Elapsed plans are not treated as completed; confirm/retry produces one meetup, and a conflicting plan is preserved. |
+| Data and release | Alembic upgrades existing data safely; new records have forced owner RLS. Regenerate OpenAPI types; verify old backup compatibility and new backup/restore/delete-all coverage. Pass source, real local two-user checks, responsive browser/accessibility review, hosted CI, protected Preview and iPhone Safari/VoiceOver before requesting Production approval. |
+
+Out of scope: groups as a separate organizational feature, shared event editing, contact import, additional scheduled dates per person, calendar export and sync, birthdays and relationship analytics. No hosted rollout has run.
 
 ## Session maintenance
 
