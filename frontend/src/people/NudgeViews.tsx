@@ -177,7 +177,10 @@ export function DueList({
             <h3>{title}</h3>
             <div className="person-action-list">
               {rows.map((p) => (
-                <article className="person-action-row stack stack--small" key={p.id}>
+                <article
+                  className={`person-action-row stack stack--small${review ? ' person-action-row--review' : ''}`}
+                  key={p.id}
+                >
                   <h4>
                     <Button
                       id={`library-person-${p.id}`}
@@ -192,9 +195,7 @@ export function DueList({
                   {review ? (
                     <p className="person-action-row__summary supporting secondary">
                       <span>{p.reason}</span>
-                      <span>
-                        Private priority: {p.priority ? priorityLabels[p.priority] : 'No priority'}
-                      </span>
+                      {p.priority && <span>Private priority: {priorityLabels[p.priority]}</span>}
                       {p.suppression && <span>{nudgeStatus(p)}</span>}
                     </p>
                   ) : (

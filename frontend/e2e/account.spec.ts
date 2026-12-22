@@ -750,8 +750,17 @@ test('Catch up groups people into compact rows with profile and meetup actions',
     id: '22222222-2222-4222-8222-222222222222',
     name: 'Synthetic Alex',
   };
+  const scheduled = {
+    ...nudgePerson,
+    id: '44444444-4444-4444-8444-444444444444',
+    name: 'Synthetic Jordan',
+    priority: null,
+    next_scheduled_on: '2026-12-24',
+    suppression: 'scheduled',
+    reason: 'Last meetup 2026-12-08; every 2 weeks; catch-up date 2026-12-22',
+  };
   await page.route('**/api/people', (route) =>
-    route.fulfill({ json: [nudgePerson, secondDue, newPerson] }),
+    route.fulfill({ json: [nudgePerson, secondDue, newPerson, scheduled] }),
   );
   await page.route('**/api/people/*/meetups', (route) => route.fulfill({ json: [] }));
   await page.goto('/');
@@ -808,8 +817,8 @@ test('Catch up groups people into compact rows with profile and meetup actions',
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Weekly review', exact: true }).click();
   const review = page.getByRole('region', { name: 'Weekly review', exact: true });
-  await expect(review.getByRole('article')).toHaveCount(2);
-  await expect(review.getByText(nudgePerson.reason).first()).toBeVisible();
+  await expect(review.getByRole('article')).toHaveCount(3);
+  await expect(review.getByText(nudgePerson.reason, { exact: true }).first()).toBeVisible();
   await expect(review.getByText('Private priority: Closest').first()).toBeVisible();
   await expect(review.getByRole('button', { name: 'Log meetup with Synthetic Maya' })).toHaveText(
     'Log meetup',
@@ -821,6 +830,20 @@ test('Catch up groups people into compact rows with profile and meetup actions',
   await expect(reviewPerson).toBeFocused();
   await page.setViewportSize({ width: 390, height: 900 });
   await page.evaluate(() => (document.documentElement.style.fontSize = '100%'));
+  const paused = review.getByRole('region', { name: 'Taking a pause', exact: true });
+  const pausedRow = paused.getByRole('article');
+  await expect(pausedRow.getByText(scheduled.reason, { exact: true })).toBeVisible();
+  await expect(pausedRow.getByText('Meetup scheduled for 2026-12-24')).toBeVisible();
+  await expect(pausedRow.getByText(/priority/i)).toHaveCount(0);
+  const pausedProfile = pausedRow.getByRole('button', { name: scheduled.name, exact: true });
+  const pausedLog = pausedRow.getByRole('button', { name: `Log meetup with ${scheduled.name}` });
+  const profileBox = (await pausedProfile.boundingBox())!;
+  const logBox = (await pausedLog.boundingBox())!;
+  expect(profileBox.y + profileBox.height / 2).toBeCloseTo(logBox.y + logBox.height / 2, 0);
+  expect(logBox.x).toBeGreaterThanOrEqual(profileBox.x + profileBox.width);
+  expect(logBox.height).toBeGreaterThanOrEqual(44);
+  expect((await pausedRow.boundingBox())!.height).toBeLessThan(160);
+  await paused.screenshot({ path: test.info().outputPath('weekly-review-scheduled-phone.png') });
   await review
     .getByRole('region', { name: 'Time to catch up', exact: true })
     .screenshot({ path: test.info().outputPath('weekly-review-rows-phone.png') });
