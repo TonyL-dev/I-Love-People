@@ -14,7 +14,27 @@ Updated November 26, 2026. Phases 0 through 6 are accepted. The private release 
 | 7 Signup and interface refinements | [Preview signup and recovery verified](#phase-7-preview-email-recovery--november-25-2026). Device checks passed by user report. Public Production registration is a separate rollout. |
 | 8 Forms, person view, and reminders | [Implemented locally](#phase-8-form-organization--november-26-2026). The timezone-only build is on protected Preview. The session cache is live on protected Production. |
 | 9 Mobile meetup actions | [Live in protected Production](#phase-9-production-staging) |
-| 10 Group meetups, personal context, upcoming calendar | [Local source, database and browser evidence](#phase-10-implementation---december-18-2026); hosted and device acceptance pending |
+| 10 Group meetups, personal context, upcoming calendar | [Protected Preview verified](#phase-10-protected-preview--december-22-2026). iPhone review and Production approval pending. |
+
+## Phase 10 protected Preview — December 22, 2026
+
+The [protected Preview](https://i-love-people-nzmkt9jaf-smooshy.vercel.app), deployment `dpl_BoRnYwfi7wt1yUopdVm2J3JZosoZ`, serves `897b570` from `codex/phase-10-preview`. Both jobs passed in [GitHub Checks](https://github.com/TonyL-dev/I-Love-People/actions/runs/51078709721). The isolated Preview database upgraded from `0010_person_reminders` to `0012_calendar_colors`. A repeat upgrade, forced RLS and denial of anonymous reads on group receipts passed.
+
+Protected HTTP checks passed for health, readiness, reset, manifest, service worker and signed-out API denial. Auth and CSP point to Preview and app signup is disabled. The deployed API and Data API passed the synthetic two-account drill for group retries, plan confirmation, private context, colors and cross-account access. Both smoke accounts were deleted and their absence verified.
+
+At 390 px, live Chrome signed in, opened the archived list and group form, read the saved note and topic, displayed the two calendar colors and opened the elapsed-plan confirmation. The temporary verification link was revoked. Both the plain URL and revoked link redirected to Vercel sign-in afterward. A separate seeded account remains for [iPhone Safari and VoiceOver review](DEVICE_REVIEW.md#phase-10-protected-preview). Production rollout and physical device results remain pending.
+
+### Weekly review spacing follow-up
+
+The first Preview grouped rows on shared surfaces but stacked the profile link, reminder details and logging action. The updated row places **Log meetup** beside the name and keeps the reason, assigned priority and reminder status beneath. Local Chrome verified a scheduled row under 160 px at 390 px wide, a 44 px logging target, focus return and reflow at 320 px with 200% text. The scheduled row screenshot was inspected.
+
+The [updated protected Preview](https://i-love-people-fhxh6f1wi-smooshy.vercel.app) serves `245a2f6` as `dpl_HzmxnGNR2jvjG54u3X7E3UE7yhrq`. Live Chrome signed in with the existing review account, measured Jordan's scheduled row at 138 px at 390 px wide, and opened and closed its meetup dialog. Temporary verification access was revoked and the plain URL redirected to Vercel sign-in. The [GitHub Checks run](https://github.com/TonyL-dev/I-Love-People/actions/runs/51087071770) records checks for this revision.
+
+### Plan expiry and push check — December 27, 2026
+
+The library now clears expired scheduled dates after midnight in the saved account timezone on its next refresh. A current-day plan can still be confirmed explicitly. Clearing advances the person revision and preserves meetup history and cadence.
+
+Production showed one active Apple subscription. The sender recorded 12 provider-accepted sends and zero failed sends in the preceding seven days, with four accepted at about 9:00 a.m. Toronto time on December 27. The Preview database had zero active subscriptions. Provider acceptance verifies sending. Display on the physical phone needs device observation.
 
 ## Phase 10 implementation - December 18, 2026
 

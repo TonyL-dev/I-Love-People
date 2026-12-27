@@ -46,15 +46,13 @@ export function MeetupCalendar({
   const [month, setMonth] = useState(today.slice(0, 7));
   const [scheduleId, setScheduleId] = useState('');
   const schedulable = people.find((p) => !p.archived && p.id === scheduleId);
-  const plans = people
-    .filter((p) => !p.archived && p.next_scheduled_on)
+  const upcoming = people
+    .filter((p) => !p.archived && p.next_scheduled_on && p.next_scheduled_on >= today)
     .sort(
       (a, b) =>
         (a.next_scheduled_on ?? '').localeCompare(b.next_scheduled_on ?? '') ||
         a.name.localeCompare(b.name),
     );
-  const past = plans.filter((p) => p.next_scheduled_on! < today);
-  const upcoming = plans.filter((p) => p.next_scheduled_on! >= today);
   const monthPlans = upcoming.filter((p) => p.next_scheduled_on?.startsWith(month));
   const plansByDay = new Map<string, Person[]>();
   for (const plan of monthPlans) {
@@ -221,13 +219,6 @@ export function MeetupCalendar({
           </details>
         )}
       </section>
-      {past.length > 0 && (
-        <section className="calendar-agenda stack stack--small" aria-label="Past unresolved plans">
-          <h3>Past plans to review</h3>
-          <p className="secondary">Confirm what happened, pick a new date or clear the plan.</p>
-          <div className="person-action-list">{past.map(planRow)}</div>
-        </section>
-      )}
     </section>
   );
 }

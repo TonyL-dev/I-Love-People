@@ -185,11 +185,11 @@ Selected December 18, 2026. This phase adds three features to the private app wh
 - Show a red asterisk beside required form labels, including fields that become required when an option is selected.
 - Align Catch up and Weekly review group headings with the text inside their cards and keep each heading close to its first card.
 - Group Catch up people into shared surfaces with row dividers. Keep the name tappable and the Log meetup and Schedule actions visible.
-- Use compact divided rows in Weekly review and the Calendar agenda. Keep review reasons and priorities visible, and keep each Calendar plan's date and actions beside its profile link.
+- Use compact divided rows in Weekly review and the Calendar agenda. Keep **Log meetup** beside the profile link in Weekly review, with the reason, any set priority, and reminder status below. Keep each Calendar plan's date and actions beside its profile link.
 - Give the People tab a compact list with the name and last meetup in one tappable row that opens the profile.
 - Show every active person by default. Put **Show archived people** below the active list and display archived people as muted rows that still open their profiles.
 - Open a profile or the existing scheduling form from a calendar entry. Schedule, reschedule or clear a plan without changing completed history.
-- Show elapsed unresolved plans separately. Offer to confirm a meetup, reschedule or clear the plan. Confirmation opens a prefilled completed-meetup form; saving creates history and atomically clears only the matching plan. Never automatically log a meetup or extend reminder suppression after its date.
+- Allow confirmation on the scheduled day. Saving creates history and atomically clears the matching plan. Starting the next day in the saved account timezone, the library clears expired plans when it loads or refreshes. A past meetup can still be logged manually.
 
 ### Acceptance
 
@@ -200,7 +200,7 @@ Selected December 18, 2026. This phase adds three features to the private app wh
 | Calendar | Today, month boundaries, leap dates, multiple same-day plans, empty months, archived people, timezone rollover, plan edits and cache refresh work. Elapsed plans are not treated as completed; confirm/retry produces one meetup, and a conflicting plan is preserved. |
 | Data and release | Alembic upgrades existing data safely; new records have forced owner RLS. Regenerate OpenAPI types; verify old backup compatibility and new backup/restore/delete-all coverage. Pass source, real local two-user checks, responsive browser/accessibility review, hosted CI, protected Preview and iPhone Safari/VoiceOver before requesting Production approval. |
 
-Out of scope: groups as a separate organizational feature, shared event editing, contact import, additional scheduled dates per person, calendar export and sync, birthdays and relationship analytics. No hosted rollout has run.
+Out of scope: groups as a separate organizational feature, shared event editing, contact import, additional scheduled dates per person, calendar export and sync, birthdays and relationship analytics. The [protected Preview](IMPLEMENTATION_STATUS.md#phase-10-protected-preview--december-22-2026) is ready for iPhone review. Production approval remains pending.
 
 ## Session maintenance
 

@@ -1600,7 +1600,7 @@ test('Phase 10 group logging, private context and calendar confirmation', async 
     suppression: null,
     reason: 'No meetup logged',
     calendar_color: index === 0 ? (null as string | null) : index === 1 ? 'teal' : 'orange',
-    next_scheduled_on: index === 0 ? ('2026-12-17' as string | null) : '2026-12-20',
+    next_scheduled_on: index === 0 ? ('2026-12-18' as string | null) : '2026-12-20',
   }));
   const history: Record<string, unknown[]> = Object.fromEntries(people.map((p) => [p.id, []]));
   let context = {
@@ -1730,17 +1730,16 @@ test('Phase 10 group logging, private context and calendar confirmation', async 
   await expect(page.getByText('Ask about the hike', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Calendar', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'December 2026' })).toBeVisible();
-  const overdue = page.getByRole('region', { name: 'Past unresolved plans' });
-  await expect(
-    overdue.getByRole('button', { name: 'Maya', exact: true }).locator('[data-color]'),
-  ).toHaveAttribute('data-color', 'purple');
-  await overdue.getByRole('button', { name: 'Confirm meetup' }).click();
-  const confirm = page.getByRole('dialog', { name: 'Confirm meetup with Maya' });
-  await expect(confirm.getByLabel('Meetup date')).toHaveValue('2026-12-17');
-  await confirm.getByRole('button', { name: 'Save meetup' }).click();
-  await expect(overdue).toHaveCount(0);
-  expect(groupRequests).toBe(2);
   const upcoming = page.getByRole('region', { name: 'Upcoming plans' });
+  await expect(
+    upcoming.getByRole('button', { name: 'Maya', exact: true }).locator('[data-color]'),
+  ).toHaveAttribute('data-color', 'purple');
+  await upcoming.getByRole('button', { name: 'Confirm meetup with Maya' }).click();
+  const confirm = page.getByRole('dialog', { name: 'Confirm meetup with Maya' });
+  await expect(confirm.getByLabel('Meetup date')).toHaveValue('2026-12-18');
+  await confirm.getByRole('button', { name: 'Save meetup' }).click();
+  await expect(upcoming.getByRole('button', { name: 'Maya', exact: true })).toHaveCount(0);
+  expect(groupRequests).toBe(2);
   await expect(upcoming.getByRole('button', { name: 'Jo', exact: true })).toBeVisible();
   const plans = upcoming.getByRole('article');
   await expect(plans).toHaveCount(2);

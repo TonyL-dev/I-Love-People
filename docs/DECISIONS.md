@@ -4,7 +4,7 @@
 
 - Prefer atomic batch logging of independently editable entries over a shared-event lifecycle, preserving individual history and cadence.
 - Keep profile context separate from dated history and exclude it from push payloads.
-- Reuse one planned date per person and require explicit confirmation of elapsed plans. Keep external calendar export and sync outside Phase 10.
+- Reuse one planned date per person. Confirm a plan on its scheduled day or let it expire at the next local day. Clear expired dates on the next library refresh so completed history only reflects explicit logging.
 - These are proposed boundaries for [Phase 10](PROJECT.md#phase-10---group-meetups-personal-context-and-upcoming-calendar), not shipped behavior.
 
 Local implementation uses the existing person revision and RLS for context; bounded topic records are validated as a JSON array and one explicit save protects the context from conflicting edits. Group receipts have an owner-consistent anchor foreign key for deletion cleanup and do not store note text. Separate Phase 10 backup RPCs retain older runtime RPC names for application rollback. The new app reads older backups; an older app will not restore the new extended backup. The loopback Supabase drill verified migration, backup restore, revision conflicts and isolation. Hosted verification remains pending.
@@ -19,7 +19,7 @@ Catch up and Weekly review use a smaller gap between a heading and its first car
 
 Catch up uses grouped person rows with concise dates and short visible action labels. The accessible names for Log meetup and Schedule include the person's name. The name button opens the existing profile.
 
-Weekly review uses its existing reason to show the last meetup, cadence and due date together with the private priority. Calendar groups current, later and unresolved plans within their own sections and uses short action labels on each row.
+Weekly review uses its existing reason to show the last meetup, cadence and due date. The row shows the private priority when assigned and places the logging button beside the person's name. Calendar groups current, later and unresolved plans within their own sections and uses short action labels on each row.
 
 Store a named color from a six-color palette for each person. The picker and calendar use the same dots and light and dark tokens. The default choice uses a neutral dot. Date counts and agenda names give users the same scheduling information without using color. The choice belongs to the in-app calendar.
 
@@ -30,6 +30,8 @@ Send calendar color only when the person form changes it, including an explicit 
 Group the signed-in People list in one surface with a divider between full-width rows. Keep the name and last-meetup summary visible with space to wrap.
 
 Show all active people together. The archive switch reveals a separate muted list without hiding active rows. The group meetup participant picker keeps its search field.
+
+Publish the iPhone review build from `codex/phase-10-preview`, based on the released Phase 9 source. Use Vercel Authentication and a separately seeded Preview account. Keep its sign-in in an ignored local file and revoke temporary verification access after browser checks.
 
 Updated November 22, 2026. These decisions define the project architecture and how it evolved. Current verification and release gates are in [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md).
 

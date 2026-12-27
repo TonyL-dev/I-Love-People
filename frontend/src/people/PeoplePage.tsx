@@ -829,7 +829,7 @@ export function PeoplePage({
               </Button>
               <Button aria-haspopup="dialog" onClick={() => openSchedule(person)}>
                 {person.next_scheduled_on
-                  ? `Next meetup: ${person.next_scheduled_on}${person.next_scheduled_on < date ? ' (passed)' : ''}`
+                  ? `Next meetup: ${person.next_scheduled_on}`
                   : 'Schedule meetup'}
               </Button>
               <Button

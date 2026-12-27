@@ -1,5 +1,11 @@
 # Workflow and skills notes
 
+The Phase 10 Preview rollout used Vercel deployment and protected-access guidance, the existing Supabase Alembic workflow, and the synthetic two-user checks against the hosted API and Data API. Phone-width Chrome and physical iPhone review are recorded separately.
+
+The Weekly review spacing follow-up adds a scheduled fixture to the existing browser flow and measures the aligned controls, minimum touch target and total row height at 390 px.
+
+The plan-expiry follow-up uses the Alembic workflow and synthetic two-owner checks to verify a stored date clears while another account's date and both histories are preserved. Notification investigation uses aggregate delivery records from Supabase.
+
 The Phase 10 phone navigation follow-up uses the existing design standards, sticky navigation, and local Playwright account fixtures to verify tab placement and selection.
 
 The header Menu follow-up uses the existing drawer browser regression to verify placement, keyboard focus, and behavior across viewport sizes.

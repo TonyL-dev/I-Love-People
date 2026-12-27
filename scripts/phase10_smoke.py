@@ -1,8 +1,10 @@
 """Synthetic integration checks for Phase 10, called by the local two-user drill."""
 
 import asyncio
+from datetime import datetime
 from typing import cast
 from uuid import uuid4
+from zoneinfo import ZoneInfo
 
 import httpx
 
@@ -13,13 +15,15 @@ async def exercise_phase10(
     own = {"Authorization": "Bearer " + sessions[0][1]}
     foreign = {"Authorization": "Bearer " + sessions[1][1]}
 
-    async def person(name: str, headers: dict[str, str]) -> dict[str, object]:
+    today = datetime.now(ZoneInfo("America/Toronto")).date().isoformat()
+
+    async def person(name: str, headers: dict[str, str], plan: str) -> dict[str, object]:
         response = await api.post(
             "/api/people",
             headers=headers,
             json={
                 "name": name,
-                "next_scheduled_on": "2020-01-02",
+                "next_scheduled_on": plan,
                 "cadence_count": 1,
                 "cadence_unit": "months",
             },
@@ -28,10 +32,10 @@ async def exercise_phase10(
         return cast(dict[str, object], response.json())
 
     first, second = (
-        await person("Phase 10 synthetic A", own),
-        await person("Phase 10 synthetic B", own),
+        await person("Phase 10 synthetic A", own, today),
+        await person("Phase 10 synthetic B", own, "2020-01-02"),
     )
-    other = await person("Phase 10 synthetic foreign", foreign)
+    other = await person("Phase 10 synthetic foreign", foreign, "2020-01-02")
     ids = [first["id"], second["id"]]
     path = "/api/meetups/group"
     batch = {
@@ -55,7 +59,22 @@ async def exercise_phase10(
         assert len(history) == 1 and history[0]["note"] == batch["note"]
     rows = (await api.get("/api/people", headers=own)).json()
     current = next(row for row in rows if row["id"] == ids[0])
-    assert current["last_seen"] == "2020-02-29" and current["next_scheduled_on"] == "2020-01-02"
+    assert current["last_seen"] == "2020-02-29" and current["next_scheduled_on"] == today
+    expired = next(row for row in rows if row["id"] == ids[1])
+    assert expired["next_scheduled_on"] is None and expired["last_seen"] == "2020-02-29"
+    with httpx.Client(base_url=data_url, timeout=10) as data:
+        anonymous = data.post("/rpc/expire_meetup_plans", headers={"apikey": public_key}, json={})
+        assert anonymous.is_error
+        for person_id, auth, expected_plan in (
+            (ids[1], own, None),
+            (other["id"], foreign, "2020-01-02"),
+        ):
+            stored = data.get(
+                "/people",
+                headers={**auth, "apikey": public_key},
+                params={"id": f"eq.{person_id}", "select": "next_scheduled_on"},
+            )
+            assert stored.json() == [{"next_scheduled_on": expected_plan}]
     context_path = f"/api/people/{ids[0]}/context"
     assert (await api.get(context_path, headers=foreign)).status_code == 404
     context = {
@@ -73,9 +92,9 @@ async def exercise_phase10(
     assert "Synthetic private note" not in (await api.get("/api/people", headers=own)).text
     plan = {
         "person_ids": [ids[0]],
-        "completed_on": "2020-01-02",
+        "completed_on": today,
         "request_id": str(uuid4()),
-        "planned_on": "2020-01-02",
+        "planned_on": today,
         "expected_revision": current["revision"],
     }
     assert (await api.post(path, headers=own, json=plan)).status_code == 409

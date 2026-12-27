@@ -245,3 +245,9 @@ Catch up uses divided rows in one surface per reminder group. The person's name 
 Weekly review and the Calendar agenda use the same compact row pattern. Keep review reasons and priorities readable, and retain the visible Calendar actions.
 
 The user selected multi-person meetup logging, personal notes and conversation topics, and an upcoming meetup calendar. Follow [Phase 10 scope and acceptance checks](docs/PROJECT.md#phase-10---group-meetups-personal-context-and-upcoming-calendar). Preserve independent history and reminder cycles, use caller-scoped atomic batch writes, keep private context out of notifications, and reuse the existing planned date. The earlier planning session defined scope only; implementation followed above.
+
+December 22, 2026. The protected Phase 10 Preview serves `897b570` with isolated Preview Alembic `0012_calendar_colors`. Both GitHub checks, hosted two-account checks, and phone-width Chrome passed. A disposable account is ready for [iPhone Safari and VoiceOver review](docs/DEVICE_REVIEW.md#phase-10-protected-preview). Remove that account after review. Production rollout remains pending.
+
+The Weekly review spacing follow-up places **Log meetup** beside the person's name, with the reason and reminder status underneath. Priority occupies space only when set. [Preview verification](docs/IMPLEMENTATION_STATUS.md#weekly-review-spacing-follow-up) tracks the updated build.
+
+December 27, 2026. The Phase 10 library clears elapsed plans on refresh after midnight in the account timezone via `0013_expire_meetup_plans`. An eligible plan can be confirmed on its scheduled day. [Plan expiry and push evidence](docs/IMPLEMENTATION_STATUS.md#plan-expiry-and-push-check--december-27-2026)

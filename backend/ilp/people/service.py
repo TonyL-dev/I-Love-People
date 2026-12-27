@@ -24,8 +24,13 @@ class PeopleService:
     def people(self, account: Identity) -> list[Person]:
         timezone = self.profiles.read(account.owner_id, account.token).timezone
         today = datetime.now(ZoneInfo(timezone)).date()
+        rows = self.repository.people(account)
+        cutoff = today.isoformat()
+        if any(row["next_scheduled_on"] and row["next_scheduled_on"] < cutoff for row in rows):
+            self.repository.expire_plans(account)
+            rows = self.repository.people(account)
         result = []
-        for row in self.repository.people(account):
+        for row in rows:
             dates = [entry["completed_on"] for entry in row.pop("meetups")]
             row["last_seen"] = max(dates, default=None)
             result.append(derive(Person.model_validate(row), today))
@@ -41,6 +46,9 @@ class PeopleService:
         today = datetime.now(ZoneInfo(timezone)).date()
         if value.completed_on > today or (value.planned_on and value.planned_on > today):
             raise JournalFailure(422)
+        if value.planned_on and value.planned_on < today:
+            # The existing receipt still permits retrying a confirmation committed before midnight.
+            self.repository.expire_plans(account)
         return GroupMeetupResult.model_validate(
             self.repository.group_meetup(account, value.model_dump(mode="json"))
         )

@@ -16,13 +16,17 @@ The library navigation uses two equal CSS columns at phone widths. Its existing 
 
 The signed-in account renders its Menu button into the shared brand header with a React portal. The settings drawer and its state stay inside the signed-in account lifecycle.
 
-Catch up and Weekly review share `DueList`. The heading and card text use the same leading inset at each breakpoint. Both use a shared surface per reminder group and reuse the existing profile and logging handlers. The Calendar agenda uses the same row styles with its existing date-selection and plan handlers.
+Catch up and Weekly review share `DueList`. The heading and card text use the same leading inset at each breakpoint. Both use a shared surface per reminder group and reuse the existing profile and logging handlers. Weekly review positions the logging action beside the profile link and uses the available width for reminder details underneath. The Calendar agenda uses the same row styles with its existing date-selection and plan handlers.
 
 Alembic `0012_calendar_colors` adds a nullable palette value to the owner-scoped person row. Create and edit use the existing journal RPC, which keeps the value when an edit omits it. The Calendar derives its dots from the same signed-in people query as the agenda. The color picker uses those same visual tokens and saves through the person form. Portable backup RPCs round-trip the value, with null for older files.
 
 Required fields use a shared label with a decorative asterisk and keep their existing native or custom required semantics.
 
 The compact People list partitions the signed-in people query into active and archived rows. The archive switch controls the second list and stays in memory while a profile is open. Each row retains the profile opener identity for keyboard focus return.
+
+The protected Phase 10 Preview uses the isolated Preview Auth and database at Alembic `0012_calendar_colors`. The deployed API and Supabase Data API passed cross-account checks for private context, group receipts and calendar colors. [Hosted evidence](IMPLEMENTATION_STATUS.md#phase-10-protected-preview--december-22-2026)
+
+Alembic `0013_expire_meetup_plans` adds an invoker function that clears the caller's expired dates in one update with revision increments. The library calls it when a dated read contains expired plans. The existing account-day query key refreshes across midnight and on return to the app. The push sender already permits cadence reminders after the scheduled day.
 
 ## Implemented foundation
 

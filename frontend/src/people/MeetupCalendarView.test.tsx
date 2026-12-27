@@ -19,14 +19,15 @@ function synthetic(name: string, date: string, archived = false): Person {
 }
 
 describe('upcoming meetup calendar', () => {
-  it('separates unresolved plans, filters a date and opens the plan confirmation', () => {
+  it('hides expired plans, filters a date and confirms a plan for today', () => {
     const confirm = vi.fn();
     const schedule = vi.fn();
     const people = [
-      synthetic('Maya', '2026-12-17'),
+      synthetic('Maya', '2026-12-18'),
       { ...synthetic('Jo', '2026-12-20'), calendar_color: 'teal' as const },
       synthetic('Alex', '2026-12-20'),
       synthetic('Archived', '2026-12-20', true),
+      synthetic('Expired', '2026-12-17'),
     ];
     render(
       <MeetupCalendar
@@ -38,8 +39,7 @@ describe('upcoming meetup calendar', () => {
       />,
     );
     expect(screen.getByRole('heading', { name: 'December 2026' })).toBeInTheDocument();
-    const past = screen.getByRole('region', { name: 'Past unresolved plans' });
-    expect(past).toHaveTextContent('Maya');
+    expect(screen.queryByRole('button', { name: 'Expired' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Confirm meetup with Maya' }));
     expect(confirm).toHaveBeenCalledWith(people[0]);
     expect(screen.queryByRole('button', { name: 'Archived' })).toBeNull();

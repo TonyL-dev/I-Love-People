@@ -103,6 +103,9 @@ class PeopleRepository:
     def group_meetup(self, account: Identity, payload: dict[str, Any]) -> Any:
         return self.request(account, "rpc/group_meetup_write", body={"payload": payload})
 
+    def expire_plans(self, account: Identity) -> None:
+        self.request(account, "rpc/expire_meetup_plans", body={})
+
     def context(self, account: Identity, person: UUID) -> Any:
         rows = self.request(
             account,
