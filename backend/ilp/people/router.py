@@ -1,7 +1,10 @@
+from collections.abc import Callable, Coroutine
 from typing import Annotated, Any
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
+from fastapi.routing import APIRoute
+from starlette.types import Message
 
 from ilp.auth.models import Identity
 from ilp.auth.repository import SupabaseProfileRepository
@@ -9,18 +12,47 @@ from ilp.auth.router import identity
 from ilp.auth.service import public_config
 from ilp.infrastructure.settings import get_settings
 from ilp.people.models import (
+    GroupMeetupCreate,
+    GroupMeetupResult,
     Meetup,
     MeetupCreate,
     MeetupEdit,
     NudgeEdit,
     Person,
+    PersonContext,
     PersonEdit,
     PersonInput,
 )
 from ilp.people.repository import JournalFailure, PeopleRepository
 from ilp.people.service import PeopleService
 
-router = APIRouter(prefix="/api", tags=["people"])
+
+class BoundedPeopleRoute(APIRoute):
+    def get_route_handler(self) -> Callable[[Request], Coroutine[Any, Any, Response]]:
+        handler = super().get_route_handler()
+
+        async def bounded(request: Request) -> Response:
+            group = request.method == "POST" and request.url.path.endswith("/meetups/group")
+            context = request.method == "PUT" and request.url.path.endswith("/context")
+            if not (group or context):
+                return await handler(request)
+            # Allow escaped Unicode while bounding the transport independently of field validation.
+            limit = 32_000 if group else 800_000
+            body = bytearray()
+            async for chunk in request.stream():
+                if len(body) + len(chunk) > limit:
+                    raise HTTPException(413, "The request is too large.")
+                body.extend(chunk)
+
+            async def receive() -> Message:
+                return {"type": "http.request", "body": bytes(body)}
+
+            return await handler(Request(request.scope, receive))
+
+        return bounded
+
+
+router = APIRouter(prefix="/api", tags=["people"], route_class=BoundedPeopleRoute)
 Account = Annotated[Identity, Depends(identity)]
 
 
@@ -71,18 +103,14 @@ def create_person(value: PersonInput, account: Account, svc: Service) -> Any:
 
 @router.put("/people/{person}", response_model=Person)
 def edit_person(person: UUID, value: PersonEdit, account: Account, svc: Service) -> Any:
+    excluded = {"revision"} | ({"next_scheduled_on", "calendar_color"} - value.model_fields_set)
     return write(
         svc,
         account,
         "person_edit",
         person,
         value.revision,
-        value.model_dump(
-            mode="json",
-            exclude={"revision"}
-            if "next_scheduled_on" in value.model_fields_set
-            else {"revision", "next_scheduled_on"},
-        ),
+        value.model_dump(mode="json", exclude=excluded),
     )
 
 
@@ -137,3 +165,35 @@ def delete_meetup(
     meetup: UUID, account: Account, svc: Service, revision: Annotated[int, Query(ge=1)]
 ) -> Any:
     return write(svc, account, "meetup_delete", meetup, revision, {})
+
+
+@router.post("/meetups/group", response_model=GroupMeetupResult)
+def group_meetup(value: GroupMeetupCreate, account: Account, svc: Service) -> GroupMeetupResult:
+    try:
+        return svc.group_meetup(account, value)
+    except JournalFailure as failure:
+        raise HTTPException(failure.status, "The meetup could not be saved.") from None
+    except Exception:
+        raise HTTPException(503, "The meetup could not be confirmed. Try again.") from None
+
+
+@router.get("/people/{person}/context", response_model=PersonContext)
+def person_context(person: UUID, account: Account, svc: Service) -> PersonContext:
+    try:
+        return svc.context(account, person)
+    except JournalFailure as failure:
+        raise HTTPException(failure.status, "Person context is unavailable.") from None
+    except Exception:
+        raise HTTPException(503, "Person context could not be loaded.") from None
+
+
+@router.put("/people/{person}/context", response_model=PersonContext)
+def save_context(
+    person: UUID, value: PersonContext, account: Account, svc: Service
+) -> PersonContext:
+    try:
+        return svc.save_context(account, person, value)
+    except JournalFailure as failure:
+        raise HTTPException(failure.status, "Person context could not be saved.") from None
+    except Exception:
+        raise HTTPException(503, "Person context could not be confirmed. Try again.") from None

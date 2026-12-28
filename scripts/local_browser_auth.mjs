@@ -137,7 +137,10 @@ try {
   await dialog.getByLabel('Meetup date').fill('2020-02-29');
   await dialog.getByLabel('Note (optional)').fill('Synthetic walk');
   await dialog.getByRole('button', { name: 'Save meetup', exact: true }).click();
-  await page.locator('.recent-meetups > summary').click();
+  const historySummary = page
+    .getByRole('region', { name: 'Recent meetups' })
+    .locator('.recent-meetups > summary');
+  await historySummary.click();
   await expect(page.locator('summary').getByText('Synthetic walk', { exact: true })).toBeVisible();
   stage = 'scheduled-meetup';
   const detail = page.getByRole('region', { name: 'Profile for Synthetic Maya' });
@@ -165,7 +168,7 @@ try {
   await takingPause.getByRole('button', { name: 'Schedule meetup with Synthetic Maya' }).click();
   await expect(plannedDate).toHaveValue('2099-03-31');
   await dialog.getByRole('button', { name: 'Close', exact: true }).click();
-  await takingPause.getByRole('button', { name: 'More about Synthetic Maya' }).click();
+  await takingPause.getByRole('button', { name: 'Synthetic Maya', exact: true }).click();
   const scheduled = actions.getByRole('button', { name: 'Next meetup: 2099-03-31', exact: true });
   await expect(scheduled).toBeVisible();
   await actions.getByRole('button', { name: 'Edit person', exact: true }).click();
@@ -176,7 +179,7 @@ try {
   const nudgeSettings = page.locator('.nudge-settings > summary');
   await nudgeSettings.click();
   await expect(detail.getByText('Meetup scheduled for 2099-03-31')).toBeVisible();
-  await detail.locator('.recent-meetups > summary').click();
+  await historySummary.click();
   await expect(
     detail.locator('summary').getByText('Synthetic walk', { exact: true }),
   ).toBeVisible();
@@ -184,7 +187,7 @@ try {
   await expect(page.getByRole('region', { name: 'Taking a pause' })).toContainText(
     'Synthetic Maya',
   );
-  await page.getByRole('button', { name: 'More about Synthetic Maya', exact: true }).click();
+  await takingPause.getByRole('button', { name: 'Synthetic Maya', exact: true }).click();
   await scheduled.click();
   await expect(plannedDate).toHaveValue('2099-03-31');
   await dialog.getByRole('button', { name: 'Clear scheduled meetup', exact: true }).click();
@@ -216,7 +219,7 @@ try {
   const dueGroup = page.getByRole('region', { name: 'Time to catch up', exact: true });
   await expect(dueGroup).toContainText('Synthetic Maya');
   diagnostics.nudgeStep = 2;
-  await page.getByRole('button', { name: 'More about Synthetic Maya', exact: true }).click();
+  await dueGroup.getByRole('button', { name: 'Synthetic Maya', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Synthetic Maya', exact: true })).toBeFocused();
   await expect(page.getByLabel('Snooze until', { exact: true })).toBeHidden();
   await nudgeSettings.click();
@@ -247,7 +250,7 @@ try {
     'Last meetup 2020-02-29; every 2 weeks; catch-up date 2020-03-14',
   );
   diagnostics.nudgeStep = 5;
-  await page.getByRole('button', { name: 'More about Synthetic Maya', exact: true }).click();
+  await page.getByRole('button', { name: 'Synthetic Maya', exact: true }).click();
   await nudgeSettings.click();
   await page.getByRole('button', { name: 'Pause nudges', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Unpause nudges', exact: true })).toBeVisible();
@@ -313,7 +316,7 @@ try {
   await page.evaluate(() => {
     globalThis.document.documentElement.style.fontSize = '';
   });
-  await page.getByRole('button', { name: 'More about Synthetic Maya', exact: true }).click();
+  await page.getByRole('button', { name: 'Synthetic Maya', exact: true }).click();
   await page.getByRole('button', { name: 'Log meetup', exact: true }).click();
   await page.screenshot({ path: 'artifacts/local/phase3-meetup-dialog.png', fullPage: true });
   await dialog.getByRole('button', { name: 'Close', exact: true }).click();
@@ -337,7 +340,7 @@ try {
   await closeAccountMenu();
   await page.getByRole('button', { name: 'People', exact: true }).click();
   await page.getByRole('button', { name: 'Synthetic Maya', exact: true }).click();
-  await page.locator('.recent-meetups > summary').click();
+  await historySummary.click();
   await expect(page.locator('summary').getByText('Synthetic walk', { exact: true })).toBeVisible();
   const viewHistory = page.getByRole('button', { name: 'View all 2 meetups' });
   await viewHistory.click();

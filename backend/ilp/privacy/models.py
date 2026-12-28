@@ -5,12 +5,12 @@ from zoneinfo import ZoneInfo
 
 from pydantic import BaseModel, ConfigDict, Field, SecretStr, field_validator, model_validator
 
-from ilp.people.models import MeetupInput, PersonInput
+from ilp.people.models import ContextInput, MeetupInput, PersonInput
 
 BACKUP_BYTES = 4_000_000
 
 
-class BackupPerson(PersonInput):
+class BackupPerson(PersonInput, ContextInput):
     model_config = ConfigDict(str_strip_whitespace=False)
     id: UUID
     paused: bool

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Button } from '../ui/Button';
+import { RequiredLabel } from '../ui/RequiredLabel';
 import { Dialog } from '../ui/Dialog';
 import { Notice } from '../ui/Notice';
 import type { SamplePerson } from './fixtures';
@@ -41,8 +42,7 @@ export function MeetupDialog({
     <Dialog open title={`A little time with ${person.name}`} onRequestClose={requestClose}>
       <form className="stack" onSubmit={(event) => void submit(event)}>
         <p className="secondary">Today is ready. Add a note only if you’d like.</p>
-        <label htmlFor="meetup-date">
-          Meetup date
+        <RequiredLabel htmlFor="meetup-date" text="Meetup date">
           <input
             id="meetup-date"
             type="date"
@@ -51,7 +51,7 @@ export function MeetupDialog({
             {...register('date')}
             aria-describedby="sample-date-help"
           />
-        </label>
+        </RequiredLabel>
         <p className="supporting secondary" id="sample-date-help">
           Sample date: November 17, 2026. Nothing you enter here is stored.
         </p>

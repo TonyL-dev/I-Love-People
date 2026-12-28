@@ -1,4 +1,18 @@
-# Phase 0 device review
+# iPhone device review
+
+## Phase 10 protected Preview
+
+Open the [Phase 10 Preview](https://i-love-people-fhxh6f1wi-smooshy.vercel.app) in iPhone Safari. Sign into Vercel, then use the disposable app credentials stored locally in `.env.phase10-preview-review`. The account contains four synthetic profiles.
+
+1. In People, reveal archived profiles. Open Maya Chen, expand Personal notes and Conversation topics, and edit a synthetic entry. Check the software keyboard and return to the list.
+2. Log one group meetup for Maya Chen and Jordan Lee. Confirm that each profile has one new meetup with the shared note.
+3. In Calendar, check the two colored plans on the same date. Riley Patel's elapsed plan should clear without creating history. Set a synthetic plan for today and confirm it to check that confirmation clears the date and adds one history entry.
+4. With VoiceOver enabled, check the tab labels and selection, group participant controls, note and topic editors, calendar dates and actions, and focus return when dialogs close.
+5. In Weekly review, check that Jordan's name and **Log meetup** share a line and the reminder details are readable below.
+
+Record any failing step with the iPhone model and iOS version. Delete the disposable account and remove its local credential file after the review.
+
+## Phase 0 device review
 
 Prepared November 18, 2026. These checks require a real iPhone and human observation. Desktop Chrome/axe checks do not establish Safari, VoiceOver, software-keyboard, or safe-area behavior. Record findings in [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md).
 
@@ -95,3 +109,9 @@ The user canceled delete-all first, then completed it on a disposable account us
 ## Phase 7 and 8 device review — November 25, 2026
 
 On the [protected Preview](https://i-love-people-5ys8tojeg-smooshy.vercel.app), the user reported that caching works and all three requested device checks passed. The checklist covered fresh meetup history and Catch up after saves, timezone search and toast dismissal with VoiceOver, and the password eye, loading heart, and sign-out including Safari Back. This is user-reported evidence. The phone model and OS version were unspecified.
+
+## Phase 8 device review — November 27, 2026
+
+The user confirmed that both per-person Preview notifications appeared on the iPhone. The user also confirmed that the updated Phase 8 screens in iPhone Safari still work with larger text and VoiceOver. The review covered the compact profile, the meetup history and nudge sections, and the timezone picker.
+
+The user confirmed the remaining Preview reminder checks for planned-date suppression and resumption, generic wording, and opt-out.

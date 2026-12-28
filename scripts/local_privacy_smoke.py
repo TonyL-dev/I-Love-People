@@ -12,6 +12,7 @@ from ilp.main import create_app
 from local_auth_smoke import AUTH_URL, MAIL_URL, cleanup_synthetic_data, register
 from local_services import status
 from people_smoke import exercise_people
+from phase10_smoke import exercise_phase10
 from push_smoke import exercise_push
 
 
@@ -120,6 +121,7 @@ async def exercise(
                         emails,
                         database_url.get_secret_value(),
                     )
+                await exercise_phase10(api, sessions, public_key, data_url)
             with httpx.Client(base_url=data_url, timeout=20, trust_env=False) as data:
                 assert data.get("/profiles", headers=public).status_code in (401, 403)
                 for index, (owner, token) in enumerate(sessions):

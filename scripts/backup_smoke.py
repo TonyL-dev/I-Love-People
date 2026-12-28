@@ -63,6 +63,7 @@ async def exercise_backup(
             "cadence_unit": "weeks",
             "archived": True,
             "next_scheduled_on": "2099-11-26",
+            "calendar_color": "teal",
         },
     )
     created.raise_for_status()
@@ -82,6 +83,17 @@ async def exercise_backup(
             json={"action": "pause", "revision": revision},
         )
     ).is_success
+    context_url = f"/api/people/{pid}/context"
+    context = (await api.get(context_url, headers=source)).json()
+    context.update(
+        {
+            "personal_note": "Synthetic private profile note",
+            "conversation_topics": [
+                {"id": str(uuid4()), "text": "Synthetic topic", "discussed": True}
+            ],
+        }
+    )
+    assert (await api.put(context_url, headers=source, json=context)).is_success
     response = await api.get(backup_url, headers=source)
     response.raise_for_status()
     assert response.headers["cache-control"] == "no-store"
@@ -92,8 +104,14 @@ async def exercise_backup(
     assert len(backup["people"]) == 1 and len(backup["meetups"]) == 2
     assert backup["people"][0]["archived"] and backup["people"][0]["paused"]
     assert backup["people"][0]["next_scheduled_on"] == "2099-11-26"
+    assert backup["people"][0]["calendar_color"] == "teal"
+    assert backup["people"][0]["personal_note"] == context["personal_note"]
+    assert backup["people"][0]["conversation_topics"] == context["conversation_topics"]
     legacy = deepcopy(backup)
     del legacy["people"][0]["next_scheduled_on"]
+    del legacy["people"][0]["calendar_color"]
+    del legacy["people"][0]["personal_note"]
+    del legacy["people"][0]["conversation_topics"]
     assert (await api.post(preview_url, headers=target, json=legacy)).is_success
     assert all(set(row) == {"id", "person_id", "completed_on", "note"} for row in backup["meetups"])
     assert all(mark not in response.text for mark in (*ids[-2:], password, other_password))

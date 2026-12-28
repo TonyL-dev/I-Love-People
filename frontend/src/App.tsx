@@ -56,6 +56,7 @@ export function App({ initialConfirmation }: { initialConfirmation: string | nul
   const [logging, setLogging] = useState<SamplePerson | null>(null);
   const [options, setOptions] = useState<SamplePerson | null>(null);
   const [notice, setNotice] = useState('');
+  const [brandHeader, setBrandHeader] = useState<HTMLElement | null>(null);
   const mainRef = useRef<HTMLElement>(null);
   const previousPath = useRef(path);
 
@@ -103,6 +104,7 @@ export function App({ initialConfirmation }: { initialConfirmation: string | nul
       ].includes(path) ? (
         <AccountPage
           path={path}
+          brandHeader={brandHeader}
           appearance={appearance}
           setAppearance={setAppearance}
           confirmation={confirmation}
@@ -165,7 +167,7 @@ export function App({ initialConfirmation }: { initialConfirmation: string | nul
       <a href="#main" className="skip-link">
         Skip to content
       </a>
-      <header className="brand-header">
+      <header ref={setBrandHeader} className="brand-header">
         <Link className="brand" href={isDesign ? '/design' : '/'}>
           <Heart aria-hidden="true" size={24} />
           <span>I Love People</span>

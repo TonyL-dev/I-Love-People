@@ -13,6 +13,12 @@
   --color-boundary: #76767b;
   --color-danger: #b42318;
   --color-success: #216e39;
+  --color-calendar-red: light-dark(#b42318, #ff9b95);
+  --color-calendar-orange: light-dark(#a14a06, #ffb36b);
+  --color-calendar-green: light-dark(#216e39, #8ed6a0);
+  --color-calendar-teal: light-dark(#00746c, #73d9cc);
+  --color-calendar-blue: light-dark(#005fcc, #7db5ff);
+  --color-calendar-purple: light-dark(#7436a8, #d1a0ff);
   --space-1: 0.25rem;
   --space-2: 0.5rem;
   --space-3: 0.75rem;

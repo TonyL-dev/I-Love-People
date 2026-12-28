@@ -25,7 +25,7 @@ class PrivacyService:
     def export(self, account: Identity) -> Backup:
         try:
             backup = Backup.model_validate(
-                self.repository.rpc(account.token, "backup_export_with_plans")
+                self.repository.rpc(account.token, "backup_export_with_colors")
             )
         except ValidationError:
             raise PrivacyFailure(422) from None
@@ -59,7 +59,7 @@ class PrivacyService:
             raise PrivacyFailure(409)
         self.repository.rpc(
             account.token,
-            "backup_restore",
+            "backup_restore_with_colors",
             backup=request.backup.model_dump(mode="json"),
             expected_timezone=preview.current_timezone,
         )

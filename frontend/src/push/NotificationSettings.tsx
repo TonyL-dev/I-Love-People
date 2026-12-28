@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { deviceKey } from '../api/accountCache';
 import { sessionStore, type Session } from '../auth/client';
 import { Button } from '../ui/Button';
+import { RequiredLabel } from '../ui/RequiredLabel';
 import {
   applicationKey,
   defaultDeviceSettings,
@@ -264,14 +265,12 @@ export function NotificationSettings({
           <p className="supporting secondary">
             Quiet hours follow your account timezone ({timezone}).
           </p>
-          <label>
-            Quiet hours start
+          <RequiredLabel text="Quiet hours start">
             <input type="time" required disabled={busy} {...register('start')} />
-          </label>
-          <label>
-            Quiet hours end
+          </RequiredLabel>
+          <RequiredLabel text="Quiet hours end">
             <input type="time" required disabled={busy} {...register('end')} />
-          </label>
+          </RequiredLabel>
           <label className="checkbox-row">
             <input
               type="checkbox"

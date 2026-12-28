@@ -3,6 +3,7 @@ import { useForm, useWatch } from 'react-hook-form';
 import type { components } from '../api/schema';
 import { AccountError, jsonRequest, sessionStore, type Session } from '../auth/client';
 import { Button } from '../ui/Button';
+import { RequiredLabel } from '../ui/RequiredLabel';
 
 const backupLimit = 4_000_000;
 type Backup = components['schemas']['Backup'];
@@ -240,8 +241,7 @@ export function PrivacySettings({
             This permanently removes all people, meetup history, your saved timezone, and
             notification registrations. You can still sign in to your account.
           </p>
-          <label htmlFor="delete-password">
-            Current password
+          <RequiredLabel htmlFor="delete-password" text="Current password">
             <input
               id="delete-password"
               type="password"
@@ -250,18 +250,18 @@ export function PrivacySettings({
               maxLength={1024}
               {...register('password')}
             />
-          </label>
-          <label htmlFor="delete-confirmation">
-            Type DELETE to confirm
+          </RequiredLabel>
+          <RequiredLabel htmlFor="delete-confirmation" text="Type DELETE to confirm">
             <input
               id="delete-confirmation"
               autoComplete="off"
               autoCapitalize="characters"
               spellCheck={false}
+              required
               maxLength={6}
               {...register('confirmation')}
             />
-          </label>
+          </RequiredLabel>
           <div className="actions">
             <Button disabled={busy} onClick={cancelDelete}>
               Cancel deletion
